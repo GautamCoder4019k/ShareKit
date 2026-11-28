@@ -96,7 +96,7 @@ fun ReceiveContent(
                     QrPlaceholder(seed = settings.deviceName.hashCode(), label = "QR code to send files to ${settings.deviceName}")
                     Text("Or scan to send", style = ShareKitTheme.typography.titleSmall, color = colors.onSurface)
                     Text(
-                        "Works from any phone camera or laptop browser. No app needed on their side.",
+                        "Scan it with ShareKit on the other device to connect.",
                         style = ShareKitTheme.typography.caption,
                         color = colors.onSurfaceVariant,
                         textAlign = TextAlign.Center,

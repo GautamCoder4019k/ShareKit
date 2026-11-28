@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DesktopWindows
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Laptop
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.Smartphone
@@ -116,7 +115,7 @@ fun DevicePickerContent(
         GlassGroup {
             ListRow(
                 title = "Connect with a QR code",
-                subtitle = "For laptops, browsers, or someone not listed",
+                subtitle = "For a device that isn't listed",
                 leading = { DeviceIcon(Icons.Outlined.QrCode2, accent = true) },
                 titleColor = colors.primary,
                 trailing = null,
@@ -131,7 +130,6 @@ fun DeviceType.icon() = when (this) {
     DeviceType.Tablet -> Icons.Outlined.TabletAndroid
     DeviceType.Laptop -> Icons.Outlined.Laptop
     DeviceType.Desktop -> Icons.Outlined.DesktopWindows
-    DeviceType.Browser -> Icons.Outlined.Language
 }
 
 @Preview

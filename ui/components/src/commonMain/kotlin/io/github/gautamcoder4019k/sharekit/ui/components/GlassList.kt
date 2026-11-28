@@ -125,7 +125,7 @@ private fun GlassListPreview() = ThemedPreview {
             GroupDivider()
             ListRow("Dr. Anantharaman Venkatasubramanian's iPad Pro", subtitle = "New · you'll compare a code first", leading = { DeviceIcon(Icons.Outlined.Smartphone) }, onClick = {})
             GroupDivider()
-            ListRow("Connect with a QR code", subtitle = "For laptops and browsers", leading = { DeviceIcon(Icons.Outlined.QrCode2, accent = true) }, titleColor = ShareKitTheme.colors.primary, trailing = null, onClick = {})
+            ListRow("Connect with a QR code", subtitle = "For a device that isn't listed", leading = { DeviceIcon(Icons.Outlined.QrCode2, accent = true) }, titleColor = ShareKitTheme.colors.primary, trailing = null, onClick = {})
         }
     }
 }

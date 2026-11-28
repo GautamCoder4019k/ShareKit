@@ -20,11 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Image
-import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Laptop
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.Tablet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -108,7 +108,7 @@ private fun Copy(centered: Boolean, onGetStarted: () -> Unit, modifier: Modifier
                 textAlign = align,
             )
             Text(
-                "Phones, laptops, even a browser. No Wi-Fi or internet needed.",
+                "Phones, tablets and computers. No Wi-Fi or internet needed.",
                 style = ShareKitTheme.typography.body,
                 color = ShareKitTheme.colors.onSurfaceVariant,
                 textAlign = align,
@@ -127,7 +127,7 @@ private val orbitItems = listOf(
     OrbitItem(Icons.Outlined.Smartphone, -135f, 0.4f),
     OrbitItem(Icons.Outlined.Laptop, -45f, 0.4f),
     OrbitItem(Icons.Outlined.DesktopWindows, 45f, 0.4f),
-    OrbitItem(Icons.Outlined.Language, 135f, 0.4f),
+    OrbitItem(Icons.Outlined.Tablet, 135f, 0.4f),
     OrbitItem(Icons.Outlined.Image, -90f, 0.25f, ChipTone.Photo),
     OrbitItem(Icons.Outlined.Movie, 0f, 0.25f, ChipTone.Video),
     OrbitItem(Icons.Outlined.Description, 90f, 0.25f, ChipTone.Document),
