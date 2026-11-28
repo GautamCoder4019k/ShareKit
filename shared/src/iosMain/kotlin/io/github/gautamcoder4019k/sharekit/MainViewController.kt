@@ -7,7 +7,7 @@ import com.arkivanov.essenty.lifecycle.resume
 import io.github.gautamcoder4019k.sharekit.root.RootContent
 import io.github.gautamcoder4019k.sharekit.root.createRoot
 
-fun MainViewController() = run {
+fun mainViewController() = run {
     val lifecycle = LifecycleRegistry()
     val root = createRoot(DefaultComponentContext(lifecycle))
     lifecycle.resume()

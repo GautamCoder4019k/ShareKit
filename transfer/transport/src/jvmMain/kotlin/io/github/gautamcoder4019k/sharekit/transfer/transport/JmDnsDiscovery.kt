@@ -62,10 +62,9 @@ class JmDnsDiscovery : ServiceDiscovery {
         return ServiceRecord(advertisement, host, port)
     }
 
-    private fun lanAddress(): InetAddress =
-        NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !it.isLoopback && !it.isVirtual && !it.isPointToPoint }
-            .flatMap { it.inetAddresses.toList() }
-            .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-            ?: InetAddress.getLocalHost()
+    private fun lanAddress(): InetAddress = NetworkInterface.getNetworkInterfaces().toList()
+        .filter { it.isUp && !it.isLoopback && !it.isVirtual && !it.isPointToPoint }
+        .flatMap { it.inetAddresses.toList() }
+        .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
+        ?: InetAddress.getLocalHost()
 }

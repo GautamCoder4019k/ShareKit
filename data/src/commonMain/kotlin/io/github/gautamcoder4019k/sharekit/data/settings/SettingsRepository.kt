@@ -1,10 +1,10 @@
 package io.github.gautamcoder4019k.sharekit.data.settings
 
 import io.github.gautamcoder4019k.sharekit.data.models.AppSettings
+import io.github.gautamcoder4019k.sharekit.data.transfer.TransferPlatform
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import io.github.gautamcoder4019k.sharekit.data.transfer.TransferPlatform
 import org.koin.core.annotation.Single
 
 interface SettingsRepository {

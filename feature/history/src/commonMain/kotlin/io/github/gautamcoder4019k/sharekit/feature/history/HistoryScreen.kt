@@ -91,7 +91,10 @@ fun HistoryScreen(
             title = { Text("Clear all history?") },
             text = { Text("This removes the list of transfers from this device. Received files stay where they were saved. You can't undo this.") },
             confirmButton = {
-                ShareKitButton("Clear history", { component.clearAll(); confirmClear = false }, style = ButtonStyle.Danger)
+                ShareKitButton("Clear history", {
+                    component.clearAll()
+                    confirmClear = false
+                }, style = ButtonStyle.Danger)
             },
             dismissButton = { ShareKitButton("Cancel", { confirmClear = false }, style = ButtonStyle.Text) },
         )

@@ -44,8 +44,6 @@ fun Modifier.debounceClickable(
     onClick = rememberDebounceAction(interval, onClick),
 )
 
-inline fun Modifier.ifTrue(condition: Boolean, block: Modifier.() -> Modifier): Modifier =
-    if (condition) block() else this
+inline fun Modifier.ifTrue(condition: Boolean, block: Modifier.() -> Modifier): Modifier = if (condition) block() else this
 
-inline fun <T : Any> Modifier.ifNotNull(value: T?, block: Modifier.(T) -> Modifier): Modifier =
-    if (value != null) block(value) else this
+inline fun <T : Any> Modifier.ifNotNull(value: T?, block: Modifier.(T) -> Modifier): Modifier = if (value != null) block(value) else this

@@ -19,8 +19,7 @@ class InMemoryNetwork(private val scope: CoroutineScope) {
     fun transport(): Transport = object : Transport {
         override val name = "memory"
 
-        override fun discover(): Flow<List<DiscoveredPeer>> =
-            hosts.map { all -> all.values.map { DiscoveredPeer(it.advertisement, InMemoryEndpoint(it.advertisement.deviceId)) } }
+        override fun discover(): Flow<List<DiscoveredPeer>> = hosts.map { all -> all.values.map { DiscoveredPeer(it.advertisement, InMemoryEndpoint(it.advertisement.deviceId)) } }
 
         override suspend fun host(advertisement: Advertisement, onConnection: suspend (Connection) -> Unit): Hosting {
             hosts.update { it + (advertisement.deviceId to Host(advertisement, onConnection)) }
@@ -51,12 +50,11 @@ class InMemoryNetwork(private val scope: CoroutineScope) {
             }
         }
 
-        override suspend fun receive(): ByteArray =
-            try {
-                incoming.receive()
-            } catch (e: ClosedReceiveChannelException) {
-                throw ConnectionClosedException(cause = e)
-            }
+        override suspend fun receive(): ByteArray = try {
+            incoming.receive()
+        } catch (e: ClosedReceiveChannelException) {
+            throw ConnectionClosedException(cause = e)
+        }
 
         override suspend fun close() {
             outgoing.close()

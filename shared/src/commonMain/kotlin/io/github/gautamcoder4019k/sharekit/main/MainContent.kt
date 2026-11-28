@@ -129,7 +129,7 @@ private fun PageContent(
     val hazeState = LocalHazeState.current
     ChildStack(
         stack = component.pages,
-        modifier = modifier.fillMaxSize().ifNotNull(hazeState) { hazeSource(it, zIndex = HazeLayer.Page) },
+        modifier = modifier.fillMaxSize().ifNotNull(hazeState) { hazeSource(it, zIndex = HazeLayer.PAGE) },
         animation = stackAnimation(fade()),
     ) { child ->
         when (val instance = child.instance) {

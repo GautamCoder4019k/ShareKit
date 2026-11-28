@@ -53,8 +53,7 @@ class TransferEngine(
     val incoming: SharedFlow<IncomingRequest>
         field = MutableSharedFlow<IncomingRequest>(extraBufferCapacity = 8)
 
-    fun nearby(): Flow<List<DiscoveredPeer>> =
-        transport.discover().map { peers -> peers.filter { it.advertisement.deviceId != device.deviceId } }
+    fun nearby(): Flow<List<DiscoveredPeer>> = transport.discover().map { peers -> peers.filter { it.advertisement.deviceId != device.deviceId } }
 
     suspend fun startReceiving(store: IncomingFileStore) = hostingLock.withLock {
         if (hosting == null) {
@@ -84,10 +83,12 @@ class TransferEngine(
                 secure.send(Message.Offer(transferId, entries))
                 when (val reply = secure.receive()) {
                     is Message.Accept -> Unit
+
                     is Message.Decline -> {
                         state.update { it.copy(status = TransferStatus.Declined(reply.reason)) }
                         return@launch
                     }
+
                     else -> throw ProtocolException("Unexpected reply to offer")
                 }
                 state.update { it.copy(status = TransferStatus.Transferring) }
@@ -175,7 +176,10 @@ class TransferEngine(
                 state.update { it.copy(status = TransferStatus.Failed(e.message ?: "Transfer failed")) }
             } finally {
                 withContext(NonCancellable + Dispatchers.IO) {
-                    openFiles.values.forEach { file -> runCatching { file.sink.close() }; runCatching { file.discard() } }
+                    openFiles.values.forEach { file ->
+                        runCatching { file.sink.close() }
+                        runCatching { file.discard() }
+                    }
                     runCatching { connection.close() }
                 }
             }
@@ -192,8 +196,7 @@ class TransferEngine(
     ) {
         val hashers = mutableMapOf<Int, StreamHasher>()
         val received = mutableMapOf<Int, Long>()
-        suspend fun fileFor(entry: FileEntry): IncomingFile =
-            openFiles[entry.id] ?: withContext(Dispatchers.IO) { store.create(offer.transferId, entry) }.also { openFiles[entry.id] = it }
+        suspend fun fileFor(entry: FileEntry): IncomingFile = openFiles[entry.id] ?: withContext(Dispatchers.IO) { store.create(offer.transferId, entry) }.also { openFiles[entry.id] = it }
 
         while (true) {
             when (val message = channel.receive()) {
@@ -212,6 +215,7 @@ class TransferEngine(
                     received[entry.id] = expected + message.data.size
                     state.update { it.copy(bytesDone = it.bytesDone + message.data.size) }
                 }
+
                 is Message.FileEnd -> {
                     val entry = offer.files.firstOrNull { it.id == message.fileId } ?: throw ProtocolException("Unknown file")
                     val file = fileFor(entry)
@@ -227,8 +231,11 @@ class TransferEngine(
                     if (location == null) throw ProtocolException("${entry.name} arrived damaged")
                     state.update { it.copy(savedTo = it.savedTo + (entry.id to location)) }
                 }
+
                 is Message.Done -> return
+
                 is Message.Cancel -> throw RemoteCancelledException()
+
                 else -> throw ProtocolException("Unexpected message during transfer")
             }
         }
@@ -241,6 +248,5 @@ class TransferEngine(
         return if (buffer.size == 0L) null else buffer.readByteArray()
     }
 
-    private fun newTransferId(): String =
-        Random.nextBytes(8).joinToString("") { byte -> (byte.toInt() and 0xFF).toString(16).padStart(2, '0') }
+    private fun newTransferId(): String = Random.nextBytes(8).joinToString("") { byte -> (byte.toInt() and 0xFF).toString(16).padStart(2, '0') }
 }

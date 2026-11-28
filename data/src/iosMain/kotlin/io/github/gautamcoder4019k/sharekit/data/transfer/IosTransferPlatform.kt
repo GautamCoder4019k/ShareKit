@@ -30,6 +30,5 @@ class IosTransferPlatform : TransferPlatform {
 
     override val receivedFolderLabel: String = "Files › ShareKit"
 
-    private fun directory(kind: ULong): String =
-        NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
+    private fun directory(kind: ULong): String = NSSearchPathForDirectoriesInDomains(kind, NSUserDomainMask, true).first() as String
 }

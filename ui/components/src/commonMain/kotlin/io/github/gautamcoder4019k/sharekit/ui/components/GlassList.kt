@@ -107,8 +107,11 @@ fun DeviceIcon(icon: ImageVector, modifier: Modifier = Modifier, accent: Boolean
         modifier = modifier
             .size(40.dp)
             .then(
-                if (accent) Modifier.clip(CircleShape).background(colors.primaryContainer)
-                else Modifier.glass(CircleShape, GlassStrength.Strong, elevation = 0.dp),
+                if (accent) {
+                    Modifier.clip(CircleShape).background(colors.primaryContainer)
+                } else {
+                    Modifier.glass(CircleShape, GlassStrength.Strong, elevation = 0.dp)
+                },
             ),
     ) {
         Icon(icon, contentDescription = null, tint = if (accent) colors.onPrimaryContainer else colors.onSurface, modifier = Modifier.size(20.dp))

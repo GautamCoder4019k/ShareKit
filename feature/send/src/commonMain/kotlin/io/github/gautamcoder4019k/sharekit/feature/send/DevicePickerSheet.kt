@@ -77,6 +77,7 @@ fun DevicePickerSheet(component: DevicePickerComponent) {
                     onClose = component::close,
                     modifier = Modifier.navigationBarsPadding(),
                 )
+
                 else -> SendStatusContent(
                     state = current,
                     onCancel = component::cancel,
@@ -233,7 +234,6 @@ private fun DevicePickerFoundPreview() = ThemedPreview {
     )
 }
 
-
 @ScreenVariants
 @Composable
 private fun DevicePickerVariants() = VariantPreview(contentMaxWidth = 640.dp) {
@@ -269,4 +269,3 @@ private fun SendStatusPreview() = ThemedPreview {
         onClose = {},
     )
 }
-

@@ -18,6 +18,5 @@ class AppModule
 class ShareKitApplication
 
 object ShareKit {
-    fun init(config: KoinAppDeclaration? = null): Koin =
-        KoinPlatform.getKoinOrNull() ?: startKoin<ShareKitApplication> { config?.invoke(this) }.koin
+    fun init(config: KoinAppDeclaration? = null): Koin = KoinPlatform.getKoinOrNull() ?: startKoin<ShareKitApplication> { config?.invoke(this) }.koin
 }

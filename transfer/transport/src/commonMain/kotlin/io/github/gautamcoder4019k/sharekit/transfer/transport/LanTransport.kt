@@ -31,8 +31,7 @@ class LanTransport(private val discovery: ServiceDiscovery) : Transport {
     private val selector by lazy { SelectorManager(Dispatchers.IO) }
     private val connectionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    override fun discover(): Flow<List<DiscoveredPeer>> =
-        discovery.browse().map { records -> records.map { DiscoveredPeer(it.advertisement, LanEndpoint(it.host, it.port)) } }
+    override fun discover(): Flow<List<DiscoveredPeer>> = discovery.browse().map { records -> records.map { DiscoveredPeer(it.advertisement, LanEndpoint(it.host, it.port)) } }
 
     override suspend fun host(advertisement: Advertisement, onConnection: suspend (Connection) -> Unit): Hosting {
         val server = aSocket(selector).tcp().bind(port = 0)
@@ -90,14 +89,13 @@ private class SocketConnection(private val socket: Socket) : Connection {
         socket.close()
     }
 
-    private inline fun <T> guard(block: () -> T): T =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: ConnectionClosedException) {
-            throw e
-        } catch (e: Exception) {
-            throw ConnectionClosedException(e.message ?: "Connection lost", e)
-        }
+    private inline fun <T> guard(block: () -> T): T = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ConnectionClosedException) {
+        throw e
+    } catch (e: Exception) {
+        throw ConnectionClosedException(e.message ?: "Connection lost", e)
+    }
 }

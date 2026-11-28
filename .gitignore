@@ -24,3 +24,4 @@ node_modules/
 docs/design/
 iosApp/Configuration/Config.local.xcconfig
 ESSAY.draft.md
+tmp/

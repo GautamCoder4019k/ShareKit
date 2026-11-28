@@ -7,8 +7,7 @@ import com.ionspin.kotlin.crypto.signature.Signature
 
 class IdentityKeyPair(val publicKey: ByteArray, private val secretKey: ByteArray) {
 
-    fun sign(data: ByteArray): ByteArray =
-        Signature.detached(data.asUByteArray(), secretKey.asUByteArray()).asByteArray()
+    fun sign(data: ByteArray): ByteArray = Signature.detached(data.asUByteArray(), secretKey.asUByteArray()).asByteArray()
 
     fun exportSecretKey(): ByteArray = secretKey.copyOf()
 
@@ -22,10 +21,9 @@ class IdentityKeyPair(val publicKey: ByteArray, private val secretKey: ByteArray
     }
 }
 
-fun verifySignature(publicKey: ByteArray, data: ByteArray, signature: ByteArray): Boolean =
-    try {
-        Signature.verifyDetached(signature.asUByteArray(), data.asUByteArray(), publicKey.asUByteArray())
-        true
-    } catch (_: InvalidSignatureException) {
-        false
-    }
+fun verifySignature(publicKey: ByteArray, data: ByteArray, signature: ByteArray): Boolean = try {
+    Signature.verifyDetached(signature.asUByteArray(), data.asUByteArray(), publicKey.asUByteArray())
+    true
+} catch (_: InvalidSignatureException) {
+    false
+}

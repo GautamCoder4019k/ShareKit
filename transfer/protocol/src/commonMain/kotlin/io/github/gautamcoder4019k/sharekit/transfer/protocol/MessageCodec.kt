@@ -12,12 +12,11 @@ object MessageCodec {
 
     fun encode(message: Message): ByteArray = cbor.encodeToByteArray(Message.serializer(), message)
 
-    fun decode(bytes: ByteArray): Message =
-        try {
-            cbor.decodeFromByteArray(Message.serializer(), bytes)
-        } catch (e: SerializationException) {
-            throw ProtocolException("Malformed message", e)
-        } catch (e: IllegalArgumentException) {
-            throw ProtocolException("Malformed message", e)
-        }
+    fun decode(bytes: ByteArray): Message = try {
+        cbor.decodeFromByteArray(Message.serializer(), bytes)
+    } catch (e: SerializationException) {
+        throw ProtocolException("Malformed message", e)
+    } catch (e: IllegalArgumentException) {
+        throw ProtocolException("Malformed message", e)
+    }
 }

@@ -13,8 +13,8 @@ import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
-import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
+import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.feature.history.HistoryComponent
 import io.github.gautamcoder4019k.sharekit.feature.receive.ReceiveComponent
 import io.github.gautamcoder4019k.sharekit.feature.send.SendComponent
@@ -30,6 +30,7 @@ enum class Tab { Send, Receive, History }
 @Serializable
 sealed interface Page {
     @Serializable data class Section(val tab: Tab) : Page
+
     @Serializable data object Settings : Page
 }
 
@@ -74,6 +75,7 @@ class MainComponent(
             Tab.Receive -> Child.Receive(ReceiveComponent(context, settings, transfers))
             Tab.History -> Child.History(HistoryComponent(context, history))
         }
+
         Page.Settings -> Child.Settings(
             SettingsComponent(
                 componentContext = context,

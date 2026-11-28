@@ -62,7 +62,10 @@ class BonjourDiscovery : ServiceDiscovery {
         awaitClose {
             browser.stop()
             browser.delegate = null
-            pending.values.forEach { it.stop(); it.delegate = null }
+            pending.values.forEach {
+                it.stop()
+                it.delegate = null
+            }
             resolver.hashCode()
         }
     }.flowOn(Dispatchers.Main)

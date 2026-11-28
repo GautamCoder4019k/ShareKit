@@ -50,12 +50,15 @@ class NsdDiscovery(context: Context) : ServiceDiscovery {
                 } else {
                     synchronized(resolving) { resolving[name] = Unit }
                     @Suppress("DEPRECATION")
-                    nsd.resolveService(info, object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-                            synchronized(resolving) { resolving.remove(name) }
-                        }
-                        override fun onServiceResolved(serviceInfo: NsdServiceInfo) = publish(name, serviceInfo.toRecord())
-                    })
+                    nsd.resolveService(
+                        info,
+                        object : NsdManager.ResolveListener {
+                            override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                                synchronized(resolving) { resolving.remove(name) }
+                            }
+                            override fun onServiceResolved(serviceInfo: NsdServiceInfo) = publish(name, serviceInfo.toRecord())
+                        },
+                    )
                 }
             }
 

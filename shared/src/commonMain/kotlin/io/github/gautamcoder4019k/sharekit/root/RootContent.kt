@@ -38,7 +38,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     ShareKitTheme(dark) {
         CompositionLocalProvider(LocalHazeState provides hazeState) {
             Box(modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().screenBackdrop().hazeSource(hazeState, zIndex = HazeLayer.Backdrop))
+                Box(Modifier.fillMaxSize().screenBackdrop().hazeSource(hazeState, zIndex = HazeLayer.BACKDROP))
                 ChildStack(
                     stack = component.stack,
                     animation = stackAnimation(

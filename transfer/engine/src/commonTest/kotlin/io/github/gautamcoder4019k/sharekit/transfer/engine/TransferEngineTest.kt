@@ -83,7 +83,12 @@ class TransferEngineTest {
         val receiver = engine(backgroundScope, network, "receiver")
         val sender = engine(backgroundScope, network, "sender")
         receiver.startReceiving(MemoryStore())
-        val request = backgroundScope.launch { receiver.incoming.first().let { req -> req.accept(); codes += req.shortCode } }
+        val request = backgroundScope.launch {
+            receiver.incoming.first().let { req ->
+                req.accept()
+                codes += req.shortCode
+            }
+        }
 
         val transfer = sender.send(sender.nearby().first { it.isNotEmpty() }.single(), listOf(MemoryFile("a", byteArrayOf(1))))
         val done = transfer.progress.first { it.status.isFinished }
@@ -118,7 +123,12 @@ class TransferEngineTest {
         val store = MemoryStore()
         receiver.startReceiving(store)
         var incomingTransfer: Transfer? = null
-        backgroundScope.launch { receiver.incoming.collect { incomingTransfer = it.transfer; it.accept() } }
+        backgroundScope.launch {
+            receiver.incoming.collect {
+                incomingTransfer = it.transfer
+                it.accept()
+            }
+        }
 
         val transfer = sender.send(sender.nearby().first { it.isNotEmpty() }.single(), listOf(MemoryFile("huge.bin", Random.nextBytes(CHUNK_SIZE * 8))))
         transfer.progress.filter { it.bytesDone > 0 }.first()

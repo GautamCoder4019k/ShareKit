@@ -53,11 +53,17 @@ val ShareKitLogo: ImageVector by lazy {
                 line { roundRect(2.3f, 8.6f, 6.2f, 11f, 1.6f) }
             }
             line { roundRect(10.6f, 7.2f, 11f, 8f, 1.4f) }
-            line { moveTo(9.4f, 18.6f); horizontalLineToRelative(13.4f) }
             line {
-                moveTo(9.6f, 3.2f); verticalLineToRelative(1.9f)
-                moveTo(7f, 4.1f); lineToRelative(0.9f, 1.3f)
-                moveTo(12.2f, 4.1f); lineToRelative(-0.9f, 1.3f)
+                moveTo(9.4f, 18.6f)
+                horizontalLineToRelative(13.4f)
+            }
+            line {
+                moveTo(9.6f, 3.2f)
+                verticalLineToRelative(1.9f)
+                moveTo(7f, 4.1f)
+                lineToRelative(0.9f, 1.3f)
+                moveTo(12.2f, 4.1f)
+                lineToRelative(-0.9f, 1.3f)
             }
         }
         .build()

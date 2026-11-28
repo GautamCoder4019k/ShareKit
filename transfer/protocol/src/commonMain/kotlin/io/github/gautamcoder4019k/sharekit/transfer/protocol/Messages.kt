@@ -3,8 +3,8 @@
 package io.github.gautamcoder4019k.sharekit.transfer.protocol
 
 import kotlinx.serialization.SerialName
-import kotlinx.serialization.cbor.ByteString
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.cbor.ByteString
 
 const val PROTOCOL_VERSION = 1
 const val CHUNK_SIZE = 256 * 1024

@@ -35,15 +35,15 @@ enum class GlassBackdrop { Background, Content, Page }
 private val FlatOptics = GlassOptics.regular.copy(refractionStrength = 0f)
 
 object HazeLayer {
-    const val Backdrop = 0f
-    const val Page = 1f
-    const val Content = 2f
+    const val BACKDROP = 0f
+    const val PAGE = 1f
+    const val CONTENT = 2f
 }
 
 @Composable
 fun Modifier.hazeContent(): Modifier {
     val hazeState = LocalHazeState.current ?: return this
-    return hazeSource(hazeState, zIndex = HazeLayer.Content)
+    return hazeSource(hazeState, zIndex = HazeLayer.CONTENT)
 }
 
 @Composable
@@ -82,9 +82,9 @@ fun Modifier.glass(
     }
     val input = remember(hazeState, backdrop) {
         val selection = when (backdrop) {
-            GlassBackdrop.Background -> HazeSourceSelection.All.where { it.zIndex == HazeLayer.Backdrop }
-            GlassBackdrop.Content -> HazeSourceSelection.All.where { it.zIndex != HazeLayer.Page }
-            GlassBackdrop.Page -> HazeSourceSelection.All.where { it.zIndex != HazeLayer.Content }
+            GlassBackdrop.Background -> HazeSourceSelection.All.where { it.zIndex == HazeLayer.BACKDROP }
+            GlassBackdrop.Content -> HazeSourceSelection.All.where { it.zIndex != HazeLayer.PAGE }
+            GlassBackdrop.Page -> HazeSourceSelection.All.where { it.zIndex != HazeLayer.CONTENT }
         }
         HazeInput.Backdrop(HazeInput.Sources(hazeState, selection))
     }

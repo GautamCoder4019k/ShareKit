@@ -177,8 +177,11 @@ fun ReceiveContent(
                         label = { if (it == Visibility.Everyone) "Everyone for 10 min" else "Contacts" },
                     )
                     Text(
-                        if (settings.visibility == Visibility.Everyone) "Anyone nearby can find you for 10 minutes. You still accept every transfer."
-                        else "Only people in your contacts can find you.",
+                        if (settings.visibility == Visibility.Everyone) {
+                            "Anyone nearby can find you for 10 minutes. You still accept every transfer."
+                        } else {
+                            "Only people in your contacts can find you."
+                        },
                         style = ShareKitTheme.typography.caption,
                         color = colors.onSurfaceVariant,
                     )
@@ -286,4 +289,3 @@ private fun IncomingRequestPreview() = ThemedPreview {
         onDecline = {},
     )
 }
-

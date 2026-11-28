@@ -18,15 +18,20 @@ private val LocalSizes = staticCompositionLocalOf { ShareKitSizes() }
 
 object ShareKitTheme {
     val colors: ShareKitColors
-        @Composable @ReadOnlyComposable get() = LocalColors.current
+        @Composable @ReadOnlyComposable
+        get() = LocalColors.current
     val typography: ShareKitTypography
-        @Composable @ReadOnlyComposable get() = LocalTypography.current
+        @Composable @ReadOnlyComposable
+        get() = LocalTypography.current
     val spacing: ShareKitSpacing
-        @Composable @ReadOnlyComposable get() = LocalSpacing.current
+        @Composable @ReadOnlyComposable
+        get() = LocalSpacing.current
     val shapes: ShareKitShapes
-        @Composable @ReadOnlyComposable get() = LocalShapes.current
+        @Composable @ReadOnlyComposable
+        get() = LocalShapes.current
     val sizes: ShareKitSizes
-        @Composable @ReadOnlyComposable get() = LocalSizes.current
+        @Composable @ReadOnlyComposable
+        get() = LocalSizes.current
 }
 
 @Composable

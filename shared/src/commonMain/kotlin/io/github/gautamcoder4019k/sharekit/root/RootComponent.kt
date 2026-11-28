@@ -13,8 +13,8 @@ import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.models.Appearance
-import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
+import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.feature.welcome.WelcomeComponent
 import io.github.gautamcoder4019k.sharekit.main.MainComponent
 import kotlinx.coroutines.CoroutineScope
@@ -43,7 +43,8 @@ class DefaultRootComponent(
     private val settings: SettingsRepository,
     private val transfers: TransferRepository,
     private val history: HistoryRepository,
-) : RootComponent, ComponentContext by componentContext {
+) : RootComponent,
+    ComponentContext by componentContext {
 
     private val scope: CoroutineScope = componentScope()
     private val navigation = StackNavigation<Config>()
@@ -70,6 +71,7 @@ class DefaultRootComponent(
                 navigation.replaceAll(Config.Main)
             }),
         )
+
         Config.Main -> RootComponent.Child.Main(
             MainComponent(
                 componentContext = context,
@@ -83,6 +85,7 @@ class DefaultRootComponent(
     @Serializable
     private sealed interface Config {
         @Serializable data object Welcome : Config
+
         @Serializable data object Main : Config
     }
 }

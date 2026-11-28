@@ -64,6 +64,7 @@ fun ShareKitButton(
             modifier = sized,
             content = content,
         )
+
         ButtonStyle.Secondary -> TextButton(
             onClick = debounced,
             enabled = enabled,
@@ -73,6 +74,7 @@ fun ShareKitButton(
             modifier = sized.glass(shape, GlassStrength.Strong, 1.dp),
             content = content,
         )
+
         ButtonStyle.Text -> TextButton(
             onClick = debounced,
             enabled = enabled,
