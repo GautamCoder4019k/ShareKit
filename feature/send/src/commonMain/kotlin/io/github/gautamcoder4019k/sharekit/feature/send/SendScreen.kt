@@ -1,39 +1,24 @@
 package io.github.gautamcoder4019k.sharekit.feature.send
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.Tab
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,31 +27,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import io.github.gautamcoder4019k.sharekit.core.formatBytes
-import io.github.gautamcoder4019k.sharekit.core.formatDuration
 import io.github.gautamcoder4019k.sharekit.core.pluralize
-import io.github.gautamcoder4019k.sharekit.data.media.SampleMediaRepository
-import io.github.gautamcoder4019k.sharekit.data.models.MediaGroup
-import io.github.gautamcoder4019k.sharekit.data.models.MediaItem
-import io.github.gautamcoder4019k.sharekit.data.models.MediaKind
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
+import io.github.gautamcoder4019k.sharekit.ui.components.ButtonStyle
 import io.github.gautamcoder4019k.sharekit.ui.components.DeviceIcon
 import io.github.gautamcoder4019k.sharekit.ui.components.GlassGroup
 import io.github.gautamcoder4019k.sharekit.ui.components.GroupDivider
@@ -83,12 +60,21 @@ import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.GlassStrength
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.glass
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.hazeContent
+import io.github.vinceglb.filekit.dialogs.FileKitMode
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 
 @Composable
 fun SendScreen(component: SendComponent, onSettings: (() -> Unit)?, contentPadding: PaddingValues) {
     val state by component.state.collectAsStateWithLifecycle()
     val sheet by component.sheet.subscribeAsState()
     val identity by component.identity.collectAsStateWithLifecycle()
+    val mediaPicker = rememberFilePickerLauncher(type = FileKitType.ImageAndVideo, mode = FileKitMode.Multiple()) { files ->
+        files?.let(component::add)
+    }
+    val filePicker = rememberFilePickerLauncher(type = FileKitType.File(), mode = FileKitMode.Multiple()) { files ->
+        files?.let(component::add)
+    }
 
     SendContent(
         state = state,
@@ -96,8 +82,10 @@ fun SendScreen(component: SendComponent, onSettings: (() -> Unit)?, contentPaddi
         visibility = identity.visibility,
         onSettings = onSettings,
         onChangeVisibility = component.onChangeVisibility,
-        onSelectTab = component::selectTab,
-        onToggle = component::toggle,
+        onPickMedia = { mediaPicker.launch() },
+        onPickFiles = { filePicker.launch() },
+        onRemove = component::remove,
+        onClear = component::clear,
         onChooseDevice = component::chooseDevice,
         contentPadding = contentPadding,
     )
@@ -111,29 +99,73 @@ fun SendContent(
     visibility: Visibility,
     onSettings: (() -> Unit)?,
     onChangeVisibility: () -> Unit,
-    onSelectTab: (MediaTab) -> Unit,
-    onToggle: (String) -> Unit,
+    onPickMedia: () -> Unit,
+    onPickFiles: () -> Unit,
+    onRemove: (String) -> Unit,
+    onClear: () -> Unit,
     onChooseDevice: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val density = LocalDensity.current
     var trayHeight by remember { mutableStateOf(0.dp) }
     ShareKitScaffold("Send", contentPadding = contentPadding, onSettings = onSettings) { padding ->
-        val bottom = padding.calculateBottomPadding() + if (state.selectedIds.isEmpty()) 16.dp else trayHeight + 24.dp
+        val bottom = padding.calculateBottomPadding() + if (state.files.isEmpty()) 16.dp else trayHeight + 24.dp
         Box(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-                IdentityLine(deviceName, visibility, onChangeVisibility)
-                CategoryTabs(state.tab, onSelectTab)
-                when (state.tab) {
-                    MediaTab.Photos -> MediaGrid(state.photos, state.selectedIds, onToggle, bottom)
-                    MediaTab.Videos -> MediaGrid(state.videos, state.selectedIds, onToggle, bottom)
-                    MediaTab.Files -> FileList(state.files, state.selectedIds, onToggle, bottom)
+            LazyColumn(
+                contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = bottom),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                modifier = Modifier.fillMaxSize().hazeContent(),
+            ) {
+                item { IdentityLine(deviceName, visibility, onChangeVisibility) }
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    ) {
+                        PickAction(Icons.Outlined.PhotoLibrary, "Photos & videos", onPickMedia, Modifier.weight(1f))
+                        PickAction(Icons.Outlined.FolderOpen, "Files", onPickFiles, Modifier.weight(1f))
+                    }
+                }
+                if (state.files.isEmpty()) {
+                    item {
+                        Text(
+                            "Pick photos, videos or any file. Then choose a nearby device to send them to.",
+                            style = ShareKitTheme.typography.bodySmall,
+                            color = ShareKitTheme.colors.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
+                        )
+                    }
+                } else {
+                    item {
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                SectionLabel("Selected", modifier = Modifier.weight(1f))
+                                ShareKitButton("Clear", onClear, style = ButtonStyle.Text)
+                            }
+                            GlassGroup {
+                                state.files.forEachIndexed { index, file ->
+                                    if (index > 0) GroupDivider()
+                                    ListRow(
+                                        title = file.name,
+                                        subtitle = formatBytes(file.size),
+                                        leading = { DeviceIcon(file.kind.icon()) },
+                                        trailing = {
+                                            IconButton(onClick = { onRemove(file.key) }) {
+                                                Icon(Icons.Outlined.Close, contentDescription = "Remove ${file.name}", tint = ShareKitTheme.colors.onSurfaceVariant)
+                                            }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
-            if (state.selectedIds.isNotEmpty()) {
+            if (state.files.isNotEmpty()) {
                 SelectionTray(
-                    count = state.selectedIds.size,
-                    bytes = state.selectedBytes,
+                    count = state.files.size,
+                    bytes = state.totalBytes,
                     onChooseDevice = onChooseDevice,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -143,6 +175,22 @@ fun SendContent(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PickAction(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        modifier = modifier
+            .heightIn(min = 112.dp)
+            .glass(ShareKitTheme.shapes.large)
+            .debounceClickable(role = Role.Button, onClick = onClick)
+            .padding(16.dp),
+    ) {
+        DeviceIcon(icon, accent = true)
+        Text(label, style = ShareKitTheme.typography.titleSmall, color = ShareKitTheme.colors.onSurface, textAlign = TextAlign.Center)
     }
 }
 
@@ -171,156 +219,6 @@ private fun IdentityLine(deviceName: String, visibility: Visibility, onChange: (
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CategoryTabs(selected: MediaTab, onSelect: (MediaTab) -> Unit) {
-    val colors = ShareKitTheme.colors
-    PrimaryScrollableTabRow(
-        selectedTabIndex = selected.ordinal,
-        edgePadding = 8.dp,
-        containerColor = Color.Transparent,
-        contentColor = colors.primary,
-        divider = {},
-    ) {
-        MediaTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Tab(
-                selected = isSelected,
-                onClick = { onSelect(tab) },
-                selectedContentColor = colors.onBackground,
-                unselectedContentColor = colors.onSurfaceVariant,
-                text = {
-                    Text(
-                        tab.name,
-                        style = ShareKitTheme.typography.label.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium),
-                    )
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun MediaGrid(items: List<MediaItem>, selected: Set<String>, onToggle: (String) -> Unit, bottomPadding: Dp) {
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 104.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
-        modifier = Modifier.fillMaxSize().hazeContent(),
-    ) {
-        items.groupBy { it.group }.forEach { (group, groupItems) ->
-            item(span = { GridItemSpan(maxLineSpan) }, key = "header-$group") {
-                Text(
-                    when (group) {
-                        MediaGroup.Today -> "Today"
-                        MediaGroup.Yesterday -> "Yesterday"
-                        MediaGroup.Earlier -> "Earlier"
-                    },
-                    style = ShareKitTheme.typography.label,
-                    color = ShareKitTheme.colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                )
-            }
-            items(groupItems, key = { it.id }) { item ->
-                MediaTile(item, item.id in selected) { onToggle(item.id) }
-            }
-        }
-    }
-}
-
-private val tilePalette = listOf(
-    Color(0xFF7FA7E6) to Color(0xFF2F5BD8),
-    Color(0xFFF2C46B) to Color(0xFFD9822B),
-    Color(0xFF86D19C) to Color(0xFF2E8B57),
-    Color(0xFFE79A9A) to Color(0xFFB4464B),
-    Color(0xFFB9A7E8) to Color(0xFF6A4FBF),
-)
-
-@Composable
-private fun MediaTile(item: MediaItem, isSelected: Boolean, onToggle: () -> Unit) {
-    val (start, end) = tilePalette[item.id.hashCode().mod(tilePalette.size)]
-    val colors = ShareKitTheme.colors
-    Box(
-        modifier = Modifier
-            .aspectRatio(1f)
-            .clip(ShareKitTheme.shapes.small)
-            .background(Brush.linearGradient(listOf(start, end)))
-            .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onToggle() })
-            .semantics { contentDescription = item.name },
-    ) {
-        Icon(
-            if (item.kind == MediaKind.Video) Icons.Outlined.Movie else Icons.Outlined.Image,
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.55f),
-            modifier = Modifier.align(Alignment.Center).size(28.dp),
-        )
-        if (isSelected) Box(Modifier.fillMaxSize().background(colors.scrim.copy(alpha = 0.28f)))
-        item.durationSeconds?.let { seconds ->
-            Text(
-                formatDuration(seconds),
-                style = ShareKitTheme.typography.caption,
-                color = Color.White,
-                modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                    .clip(RoundedCornerShape(6.dp)).background(colors.scrim.copy(alpha = 0.55f)).padding(horizontal = 5.dp),
-            )
-        }
-        SelectionMark(isSelected, Modifier.align(Alignment.TopEnd).padding(6.dp))
-    }
-}
-
-@Composable
-private fun SelectionMark(isSelected: Boolean, modifier: Modifier = Modifier) {
-    val colors = ShareKitTheme.colors
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(22.dp)
-            .clip(CircleShape)
-            .background(if (isSelected) colors.primary else colors.scrim.copy(alpha = 0.12f))
-            .border(1.5.dp, Color.White, CircleShape),
-    ) {
-        if (isSelected) Icon(Icons.Outlined.Check, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(14.dp))
-    }
-}
-
-@Composable
-private fun FileList(items: List<MediaItem>, selected: Set<String>, onToggle: (String) -> Unit, bottomPadding: Dp) {
-    LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize().hazeContent(),
-    ) {
-        item {
-            SectionLabel("Recently picked")
-            GlassGroup {
-                items.forEachIndexed { index, item ->
-                    if (index > 0) GroupDivider()
-                    ListRow(
-                        title = item.name,
-                        subtitle = listOfNotNull(formatBytes(item.sizeBytes), item.location).joinToString(" · "),
-                        leading = { DeviceIcon(if (item.kind == MediaKind.Folder) Icons.Outlined.Folder else Icons.Outlined.Description) },
-                        trailing = { SelectionMark(item.id in selected) },
-                        onClick = { onToggle(item.id) },
-                    )
-                }
-            }
-        }
-        item {
-            GlassGroup {
-                ListRow(
-                    title = "Browse files",
-                    subtitle = "Opens your device's file picker",
-                    leading = { DeviceIcon(Icons.Outlined.FolderOpen, accent = true) },
-                    titleColor = ShareKitTheme.colors.primary,
-                    trailing = null,
-                    onClick = {},
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun SelectionTray(count: Int, bytes: Long, onChooseDevice: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -339,51 +237,42 @@ private fun SelectionTray(count: Int, bytes: Long, onChooseDevice: () -> Unit, m
     }
 }
 
-private val previewMedia = SampleMediaRepository()
-
-@Composable
-private fun SendPreview(tab: MediaTab, selected: Set<String>) {
-    ScreenPreview {
-        SendContent(
-            state = SendState(tab, previewMedia.photos(), previewMedia.videos(), previewMedia.recentFiles(), selected),
-            deviceName = "Gautam's Pixel 9",
-            visibility = Visibility.Contacts,
-            onSettings = {},
-            onChangeVisibility = {},
-            onSelectTab = {},
-            onToggle = {},
-            onChooseDevice = {},
-        )
-    }
+private fun FileKind.icon(): ImageVector = when (this) {
+    FileKind.Photo -> Icons.Outlined.Image
+    FileKind.Video -> Icons.Outlined.Movie
+    FileKind.Document -> Icons.Outlined.Description
 }
 
-@Preview
-@Composable
-private fun SendPhotosSelectedPreview() = SendPreview(MediaTab.Photos, setOf("photo-2", "photo-3", "photo-5"))
+private val previewFiles = listOf(
+    SelectedFile("1", "IMG_2042.HEIC", 3_900_000, FileKind.Photo),
+    SelectedFile("2", "Trip to Coorg.mp4", 248_000_000, FileKind.Video),
+    SelectedFile("3", "Q3-report-final.pdf", 2_100_000, FileKind.Document),
+)
 
-@Preview
 @Composable
-private fun SendNothingSelectedPreview() = SendPreview(MediaTab.Photos, emptySet())
-
-@Preview
-@Composable
-private fun SendVideosPreview() = SendPreview(MediaTab.Videos, setOf("video-1"))
-
-@Preview
-@Composable
-private fun SendFilesPreview() = SendPreview(MediaTab.Files, emptySet())
-
-@ScreenVariants
-@Composable
-private fun SendVariants() = VariantPreview {
+private fun SendPreview(files: List<SelectedFile>) {
     SendContent(
-        state = SendState(MediaTab.Photos, previewMedia.photos(), previewMedia.videos(), previewMedia.recentFiles(), setOf("photo-2", "photo-3")),
+        state = SendState(files),
         deviceName = "Gautam's Pixel 9",
         visibility = Visibility.Contacts,
         onSettings = {},
         onChangeVisibility = {},
-        onSelectTab = {},
-        onToggle = {},
+        onPickMedia = {},
+        onPickFiles = {},
+        onRemove = {},
+        onClear = {},
         onChooseDevice = {},
     )
 }
+
+@Preview
+@Composable
+private fun SendEmptyPreview() = ScreenPreview { SendPreview(emptyList()) }
+
+@Preview
+@Composable
+private fun SendSelectedPreview() = ScreenPreview { SendPreview(previewFiles) }
+
+@ScreenVariants
+@Composable
+private fun SendVariants() = VariantPreview { SendPreview(previewFiles) }

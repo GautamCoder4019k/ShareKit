@@ -12,9 +12,8 @@ import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
-import io.github.gautamcoder4019k.sharekit.data.media.MediaRepository
 import io.github.gautamcoder4019k.sharekit.data.models.Appearance
-import io.github.gautamcoder4019k.sharekit.data.nearby.NearbyRepository
+import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.feature.welcome.WelcomeComponent
 import io.github.gautamcoder4019k.sharekit.main.MainComponent
@@ -42,8 +41,7 @@ interface RootComponent : BackHandlerOwner {
 class DefaultRootComponent(
     @InjectedParam componentContext: ComponentContext,
     private val settings: SettingsRepository,
-    private val media: MediaRepository,
-    private val nearby: NearbyRepository,
+    private val transfers: TransferRepository,
     private val history: HistoryRepository,
 ) : RootComponent, ComponentContext by componentContext {
 
@@ -76,8 +74,7 @@ class DefaultRootComponent(
             MainComponent(
                 componentContext = context,
                 settings = settings,
-                media = media,
-                nearby = nearby,
+                transfers = transfers,
                 history = history,
             ),
         )

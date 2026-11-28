@@ -12,6 +12,8 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(libs.koin.android)
+    implementation(libs.filekit.dialogs.compose)
 
     implementation(libs.androidx.activity.compose)
 

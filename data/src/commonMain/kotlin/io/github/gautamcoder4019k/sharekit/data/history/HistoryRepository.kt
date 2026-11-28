@@ -10,12 +10,28 @@ import org.koin.core.annotation.Single
 
 interface HistoryRepository {
     val records: StateFlow<List<TransferRecord>>
+    fun add(record: TransferRecord)
     fun remove(id: String)
     fun restore(record: TransferRecord, index: Int)
     fun clear()
 }
 
 @Single(binds = [HistoryRepository::class])
+class InMemoryHistoryRepository : HistoryRepository {
+    override val records: StateFlow<List<TransferRecord>>
+        field = MutableStateFlow(emptyList<TransferRecord>())
+
+    override fun add(record: TransferRecord) = records.update { listOf(record) + it }
+
+    override fun remove(id: String) = records.update { list -> list.filterNot { it.id == id } }
+
+    override fun restore(record: TransferRecord, index: Int) = records.update { list ->
+        list.toMutableList().apply { add(index.coerceIn(0, size), record) }
+    }
+
+    override fun clear() = records.update { emptyList() }
+}
+
 class SampleHistoryRepository : HistoryRepository {
     override val records: StateFlow<List<TransferRecord>>
         field = MutableStateFlow(
@@ -27,6 +43,8 @@ class SampleHistoryRepository : HistoryRepository {
             TransferRecord("5", "ShareKit-design.zip", "DESKTOP-7Q2K9LM", Direction.Sent, 48_600_000, "Mon", false, TransferStatus.Declined),
         ),
     )
+
+    override fun add(record: TransferRecord) = records.update { listOf(record) + it }
 
     override fun remove(id: String) = records.update { list -> list.filterNot { it.id == id } }
 

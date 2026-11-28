@@ -13,8 +13,7 @@ import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
-import io.github.gautamcoder4019k.sharekit.data.media.MediaRepository
-import io.github.gautamcoder4019k.sharekit.data.nearby.NearbyRepository
+import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.feature.history.HistoryComponent
 import io.github.gautamcoder4019k.sharekit.feature.receive.ReceiveComponent
@@ -37,8 +36,7 @@ sealed interface Page {
 class MainComponent(
     componentContext: ComponentContext,
     private val settings: SettingsRepository,
-    private val media: MediaRepository,
-    private val nearby: NearbyRepository,
+    private val transfers: TransferRepository,
     private val history: HistoryRepository,
 ) : ComponentContext by componentContext {
 
@@ -72,8 +70,8 @@ class MainComponent(
 
     private fun child(page: Page, context: ComponentContext): Child = when (page) {
         is Page.Section -> when (page.tab) {
-            Tab.Send -> Child.Send(SendComponent(context, media, nearby, settings, onChangeVisibility = { selectTab(Tab.Receive) }))
-            Tab.Receive -> Child.Receive(ReceiveComponent(context, settings))
+            Tab.Send -> Child.Send(SendComponent(context, transfers, settings, onChangeVisibility = { selectTab(Tab.Receive) }))
+            Tab.Receive -> Child.Receive(ReceiveComponent(context, settings, transfers))
             Tab.History -> Child.History(HistoryComponent(context, history))
         }
         Page.Settings -> Child.Settings(

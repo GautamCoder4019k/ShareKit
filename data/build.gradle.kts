@@ -6,7 +6,10 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(projects.data.models)
+            api(projects.transfer.engine)
             implementation(projects.core)
+            implementation(libs.filekit.core)
+            implementation(libs.kotlinx.datetime)
         }
     }
 }

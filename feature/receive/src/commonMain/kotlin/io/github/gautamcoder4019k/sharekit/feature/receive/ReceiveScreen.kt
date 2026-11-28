@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,13 +33,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.gautamcoder4019k.sharekit.core.formatBytes
+import io.github.gautamcoder4019k.sharekit.core.pluralize
 import io.github.gautamcoder4019k.sharekit.data.models.AppSettings
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
+import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferDirection
+import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferProgress
+import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus
+import io.github.gautamcoder4019k.sharekit.transfer.protocol.DeviceInfo
+import io.github.gautamcoder4019k.sharekit.transfer.protocol.FileEntry
+import io.github.gautamcoder4019k.sharekit.ui.components.ButtonStyle
 import io.github.gautamcoder4019k.sharekit.ui.components.KnockHint
 import io.github.gautamcoder4019k.sharekit.ui.components.SegmentedControl
+import io.github.gautamcoder4019k.sharekit.ui.components.ShareKitButton
 import io.github.gautamcoder4019k.sharekit.ui.components.ShareKitScaffold
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariants
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ThemedPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.VariantPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.glass
@@ -47,7 +59,76 @@ import kotlin.random.Random
 @Composable
 fun ReceiveScreen(component: ReceiveComponent, onSettings: (() -> Unit)?, contentPadding: PaddingValues) {
     val settings by component.state.collectAsStateWithLifecycle()
-    ReceiveContent(settings, onSetVisibility = component::setVisibility, onSettings = onSettings, contentPadding = contentPadding)
+    val listening by component.listening.collectAsStateWithLifecycle()
+    val request by component.request.collectAsStateWithLifecycle()
+    val active by component.active.collectAsStateWithLifecycle()
+    ReceiveContent(
+        settings = settings,
+        listening = listening,
+        active = active,
+        savedFolder = component.savedFolder,
+        onSetVisibility = component::setVisibility,
+        onDismissResult = component::dismissResult,
+        onSettings = onSettings,
+        contentPadding = contentPadding,
+    )
+    request?.let { IncomingRequestDialog(it, onAccept = component::accept, onDecline = component::decline) }
+}
+
+@Composable
+fun IncomingRequestDialog(request: ReceiveRequest, onAccept: () -> Unit, onDecline: () -> Unit) {
+    val colors = ShareKitTheme.colors
+    val total = request.files.sumOf { it.size }
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Receive from ${request.peerName}?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("${pluralize(request.files.size, "file")} · ${formatBytes(total)}", style = ShareKitTheme.typography.body, color = colors.onSurface)
+                Text(
+                    request.files.take(3).joinToString("\n") { it.name } + if (request.files.size > 3) "\n…" else "",
+                    style = ShareKitTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+                Column(Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.medium, elevation = 0.dp).padding(12.dp)) {
+                    Text("Verification code", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                    Text("${request.shortCode.take(3)} ${request.shortCode.drop(3)}", style = ShareKitTheme.typography.code, color = colors.onSurface)
+                    Text("Check it matches the code on ${request.peerName}.", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                }
+            }
+        },
+        confirmButton = { ShareKitButton("Accept", onAccept) },
+        dismissButton = { ShareKitButton("Decline", onDecline, style = ButtonStyle.Text) },
+    )
+}
+
+@Composable
+private fun TransferCard(progress: TransferProgress, savedFolder: String, onDismiss: () -> Unit) {
+    val colors = ShareKitTheme.colors
+    val from = progress.peer?.name ?: "another device"
+    val status = progress.status
+    val message = when (status) {
+        TransferStatus.Transferring -> "${(progress.fraction * 100).toInt()}% · ${formatBytes(progress.bytesDone)} of ${formatBytes(progress.bytesTotal)}"
+        TransferStatus.Completed -> "Saved to $savedFolder"
+        is TransferStatus.Declined -> "You declined"
+        TransferStatus.Cancelled -> "Cancelled"
+        is TransferStatus.Failed -> status.message
+        else -> "Connecting…"
+    }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.large).padding(16.dp),
+    ) {
+        Text(
+            if (status == TransferStatus.Completed) "Received from $from" else "Receiving from $from",
+            style = ShareKitTheme.typography.titleSmall,
+            color = colors.onSurface,
+        )
+        Text("${pluralize(progress.files.size, "file")} · ${formatBytes(progress.bytesTotal)}", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+        if (!status.isFinished) LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
+        Text(message, style = ShareKitTheme.typography.bodySmall, color = if (status is TransferStatus.Failed) colors.error else colors.onSurfaceVariant)
+        if (status.isFinished) ShareKitButton("Dismiss", onDismiss, style = ButtonStyle.Text)
+    }
 }
 
 @Composable
@@ -56,6 +137,10 @@ fun ReceiveContent(
     onSetVisibility: (Visibility) -> Unit,
     onSettings: (() -> Unit)?,
     contentPadding: PaddingValues = PaddingValues(),
+    listening: Listening = Listening.Ready,
+    active: TransferProgress? = null,
+    savedFolder: String = "Downloads/ShareKit",
+    onDismissResult: () -> Unit = {},
 ) {
     val colors = ShareKitTheme.colors
 
@@ -68,10 +153,21 @@ fun ReceiveContent(
                 Column {
                     Text(settings.deviceName, style = ShareKitTheme.typography.headline, color = colors.onBackground)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(12.dp), color = colors.primary)
-                        Text("Waiting for files. Keep this screen open.", style = ShareKitTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        if (listening !is Listening.Failed) {
+                            CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(12.dp), color = colors.primary)
+                        }
+                        Text(
+                            when (listening) {
+                                Listening.Starting -> "Getting ready…"
+                                Listening.Ready -> "Waiting for files. Keep this screen open."
+                                is Listening.Failed -> listening.message
+                            },
+                            style = ShareKitTheme.typography.bodySmall,
+                            color = if (listening is Listening.Failed) colors.error else colors.onSurfaceVariant,
+                        )
                     }
                 }
+                active?.let { TransferCard(it, savedFolder, onDismissResult) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Who can send to you", style = ShareKitTheme.typography.label, color = colors.onSurfaceVariant)
                     SegmentedControl(
@@ -162,3 +258,32 @@ private fun ReceiveEveryonePreview() = ScreenPreview {
 private fun ReceiveVariants() = VariantPreview {
     ReceiveContent(AppSettings(deviceName = "Gautam's Pixel 9", visibility = Visibility.Everyone), onSetVisibility = {}, onSettings = {})
 }
+
+@Preview
+@Composable
+private fun ReceiveInProgressPreview() = ScreenPreview {
+    ReceiveContent(
+        settings = AppSettings(deviceName = "Gautam's Pixel 9"),
+        onSetVisibility = {},
+        onSettings = {},
+        active = TransferProgress(
+            transferId = "t",
+            direction = TransferDirection.Incoming,
+            status = TransferStatus.Transferring,
+            peer = DeviceInfo("m", "Gautam's MacBook", "laptop"),
+            files = listOf(FileEntry(0, "Trip.mp4", 248_000_000), FileEntry(1, "notes.pdf", 2_000_000)),
+            bytesDone = 100_000_000,
+        ),
+    )
+}
+
+@Preview
+@Composable
+private fun IncomingRequestPreview() = ThemedPreview {
+    IncomingRequestDialog(
+        ReceiveRequest("Gautam's MacBook", "482913", listOf(FileEntry(0, "Trip.mp4", 248_000_000), FileEntry(1, "notes.pdf", 2_000_000))),
+        onAccept = {},
+        onDecline = {},
+    )
+}
+

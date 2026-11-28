@@ -46,6 +46,11 @@ include(":ui:core")
 include(":ui:designsystem")
 include(":ui:components")
 
+include(":transfer:protocol")
+include(":transfer:crypto")
+include(":transfer:transport")
+include(":transfer:engine")
+
 include(":feature:welcome")
 include(":feature:send")
 include(":feature:receive")

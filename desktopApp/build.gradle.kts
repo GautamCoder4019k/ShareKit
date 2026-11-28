@@ -23,6 +23,7 @@ dependencies {
 compose.desktop {
     application {
         mainClass = "io.github.gautamcoder4019k.sharekit.MainKt"
+        jvmArgs += "-Djna.library.path=${providers.gradleProperty("libsodium.path").getOrElse("/opt/homebrew/lib")}"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
