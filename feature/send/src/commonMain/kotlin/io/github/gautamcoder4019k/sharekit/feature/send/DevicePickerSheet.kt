@@ -22,6 +22,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import io.github.gautamcoder4019k.sharekit.ui.components.ListRow
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariants
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ThemedPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.VariantPreview
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.LocalHazeState
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,7 +58,15 @@ fun DevicePickerSheet(component: DevicePickerComponent) {
         scrimColor = colors.scrim.copy(alpha = 0.4f),
         shape = ShareKitTheme.shapes.extraLarge.copy(bottomStart = ShareKitTheme.shapes.extraLarge.topStart, bottomEnd = ShareKitTheme.shapes.extraLarge.topEnd),
     ) {
-        DevicePickerContent(component.itemCount, devices, onPick = component::pick, onClose = component.onDismiss, modifier = Modifier.navigationBarsPadding())
+        CompositionLocalProvider(LocalHazeState provides null) {
+            DevicePickerContent(
+                itemCount = component.itemCount,
+                devices = devices,
+                onPick = component::pick,
+                onClose = component.onDismiss,
+                modifier = Modifier.navigationBarsPadding(),
+            )
+        }
     }
 }
 

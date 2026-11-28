@@ -22,16 +22,23 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +59,7 @@ import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariants
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.VariantPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.hazeContent
 
 @Composable
 fun SettingsScreen(component: SettingsComponent, showBack: Boolean, contentPadding: PaddingValues) {
@@ -59,7 +67,7 @@ fun SettingsScreen(component: SettingsComponent, showBack: Boolean, contentPaddi
     SettingsContent(
         settings = settings,
         onBack = if (showBack) component.onBack else null,
-        onOpenAppearance = component.openAppearance,
+        onAppearance = component::setAppearance,
         onKnockToConnect = component::setKnockToConnect,
         onEncryption = component::setEncryption,
         contentPadding = contentPadding,
@@ -70,7 +78,7 @@ fun SettingsScreen(component: SettingsComponent, showBack: Boolean, contentPaddi
 fun SettingsContent(
     settings: AppSettings,
     onBack: (() -> Unit)?,
-    onOpenAppearance: () -> Unit,
+    onAppearance: (Appearance) -> Unit,
     onKnockToConnect: (Boolean) -> Unit,
     onEncryption: (Boolean) -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
@@ -84,7 +92,7 @@ fun SettingsContent(
             ValueRow(Icons.Outlined.Folder, "Save files to", "Photos & Files")
         }
         GlassGroup {
-            ValueRow(Icons.Outlined.BrightnessMedium, "Appearance", settings.appearance.label(), onClick = onOpenAppearance)
+            AppearanceRow(selected = settings.appearance, onSelect = onAppearance)
             GroupDivider()
             SwitchRow(Icons.Outlined.Vibration, "Knock to connect", "Tap phones together to pair", settings.knockToConnect, onKnockToConnect)
         }
@@ -100,50 +108,63 @@ fun SettingsContent(
 }
 
 @Composable
-fun AppearanceScreen(component: AppearanceComponent, contentPadding: PaddingValues) {
-    val settings by component.state.collectAsStateWithLifecycle()
-    AppearanceContent(selected = settings.appearance, onSelect = component::select, onBack = component.onBack, contentPadding = contentPadding)
-}
-
-@Composable
-fun AppearanceContent(
-    selected: Appearance,
-    onSelect: (Appearance) -> Unit,
-    onBack: () -> Unit,
-    contentPadding: PaddingValues = PaddingValues(),
-) {
-    SettingsScaffold("Appearance", onBack, contentPadding) {
-        GlassGroup {
-            Appearance.entries.forEachIndexed { index, option ->
-                if (index > 0) GroupDivider()
-                ListRow(
-                    title = option.label(),
-                    subtitle = if (option == Appearance.System) "Follows your device's light or dark setting" else null,
-                    leading = { SettingIcon(option.icon()) },
-                    trailing = if (option == selected) {
-                        { Icon(Icons.Outlined.Check, contentDescription = "Selected", tint = ShareKitTheme.colors.primary) }
-                    } else null,
-                    onClick = { onSelect(option) },
-                )
+private fun AppearanceRow(selected: Appearance, onSelect: (Appearance) -> Unit) {
+    val colors = ShareKitTheme.colors
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        ValueRow(
+            icon = Icons.Outlined.BrightnessMedium,
+            title = "Appearance",
+            value = selected.label(),
+            onClick = { expanded = true },
+            indicator = Icons.Outlined.UnfoldMore,
+        )
+        Box(Modifier.align(Alignment.BottomEnd)) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                shape = ShareKitTheme.shapes.medium,
+                containerColor = colors.surfaceContainerHigh,
+            ) {
+                Appearance.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option.label(), style = ShareKitTheme.typography.label) },
+                        leadingIcon = { Icon(option.icon(), contentDescription = null) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = if (option == selected) "Selected" else null,
+                                tint = colors.primary,
+                                modifier = Modifier.alpha(if (option == selected) 1f else 0f),
+                            )
+                        },
+                        onClick = {
+                            onSelect(option)
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
-        Text(
-            "Changes apply right away, on this device and the desktop app.",
-            style = ShareKitTheme.typography.caption,
-            color = ShareKitTheme.colors.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
     }
 }
 
 @Composable
 private fun SettingsScaffold(title: String, onBack: (() -> Unit)?, contentPadding: PaddingValues, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        ShareKitScaffold(title, Modifier.widthIn(max = 600.dp), contentPadding = contentPadding, large = false, onBack = onBack) { padding ->
+        ShareKitScaffold(
+            title,
+            Modifier.widthIn(max = 600.dp),
+            contentPadding = contentPadding,
+            large = false,
+            onBack = onBack,
+            scrollsUnderTopBar = true,
+        ) { padding ->
             Column(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
                 modifier = Modifier
                     .fillMaxSize()
+                    .hazeContent()
                     .verticalScroll(rememberScrollState())
                     .padding(padding)
                     .padding(16.dp),
@@ -166,7 +187,13 @@ private fun SettingIcon(icon: ImageVector) {
 }
 
 @Composable
-private fun ValueRow(icon: ImageVector, title: String, value: String, onClick: (() -> Unit)? = null) {
+private fun ValueRow(
+    icon: ImageVector,
+    title: String,
+    value: String,
+    onClick: (() -> Unit)? = null,
+    indicator: ImageVector? = null,
+) {
     val stacked = LocalDensity.current.fontScale >= 1.3f
     ListRow(
         title = title,
@@ -176,7 +203,11 @@ private fun ValueRow(icon: ImageVector, title: String, value: String, onClick: (
             if (!stacked) {
                 Text(value, style = ShareKitTheme.typography.bodySmall, color = ShareKitTheme.colors.onSurfaceVariant, maxLines = 1)
             }
-            Chevron()
+            if (indicator != null) {
+                Icon(indicator, contentDescription = null, tint = ShareKitTheme.colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            } else {
+                Chevron()
+            }
         },
         onClick = onClick ?: {},
     )
@@ -221,23 +252,11 @@ private fun Appearance.icon() = when (this) {
 @Preview
 @Composable
 private fun SettingsPreview() = ScreenPreview {
-    SettingsContent(AppSettings(deviceName = "Gautam's Pixel 9"), onBack = {}, onOpenAppearance = {}, onKnockToConnect = {}, onEncryption = {})
-}
-
-@Preview
-@Composable
-private fun AppearancePreview() = ScreenPreview {
-    AppearanceContent(selected = Appearance.System, onSelect = {}, onBack = {})
+    SettingsContent(AppSettings(deviceName = "Gautam's Pixel 9"), onBack = {}, onAppearance = {}, onKnockToConnect = {}, onEncryption = {})
 }
 
 @ScreenVariants
 @Composable
 private fun SettingsVariants() = VariantPreview {
-    SettingsContent(AppSettings(deviceName = "Gautam's Pixel 9"), onBack = {}, onOpenAppearance = {}, onKnockToConnect = {}, onEncryption = {})
-}
-
-@ScreenVariants
-@Composable
-private fun AppearanceVariants() = VariantPreview {
-    AppearanceContent(selected = Appearance.System, onSelect = {}, onBack = {})
+    SettingsContent(AppSettings(deviceName = "Gautam's Pixel 9"), onBack = {}, onAppearance = {}, onKnockToConnect = {}, onEncryption = {})
 }

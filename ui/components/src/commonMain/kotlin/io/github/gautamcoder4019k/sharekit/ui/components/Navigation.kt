@@ -12,16 +12,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,6 +35,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.icon.ShareKitLogo
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ThemedPreview
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.GlassBackdrop
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.GlassStrength
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.glass
 
@@ -48,30 +51,34 @@ fun <T> FloatingTabBar(
 ) {
     val colors = ShareKitTheme.colors
     Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .padding(horizontal = 24.dp, vertical = 12.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .widthIn(max = 480.dp)
             .fillMaxWidth()
-            .glass(ShareKitTheme.shapes.pill, elevation = 6.dp),
+            .glass(ShareKitTheme.shapes.pill, GlassStrength.Strong, elevation = 8.dp, backdrop = GlassBackdrop.Page)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
         items.forEach { item ->
             val isSelected = item.key == selected
-            NavigationBarItem(
+            ShortNavigationBarItem(
                 selected = isSelected,
                 onClick = { onSelect(item.key) },
                 icon = { Icon(item.icon, contentDescription = null) },
                 label = {
                     Text(
                         item.label,
-                        style = ShareKitTheme.typography.caption.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal),
+                        style = ShareKitTheme.typography.caption.copy(fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium),
                     )
                 },
-                colors = NavigationBarItemDefaults.colors(
+                colors = ShortNavigationBarItemDefaults.colors(
                     selectedIconColor = colors.primary,
                     selectedTextColor = colors.primary,
-                    indicatorColor = Color.Transparent,
+                    selectedIndicatorColor = Color.Transparent,
                     unselectedIconColor = colors.onSurfaceVariant,
                     unselectedTextColor = colors.onSurfaceVariant,
                 ),
+                modifier = Modifier.weight(1f),
             )
         }
     }

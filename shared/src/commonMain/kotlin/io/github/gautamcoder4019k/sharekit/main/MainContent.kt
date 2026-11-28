@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -35,16 +36,15 @@ import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.f
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.stackAnimation
 import com.arkivanov.decompose.extensions.compose.subscribeAsState
 import dev.chrisbanes.haze.hazeSource
-import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.feature.history.HistoryScreen
 import io.github.gautamcoder4019k.sharekit.feature.receive.ReceiveScreen
 import io.github.gautamcoder4019k.sharekit.feature.send.SendScreen
-import io.github.gautamcoder4019k.sharekit.feature.settings.AppearanceScreen
 import io.github.gautamcoder4019k.sharekit.feature.settings.SettingsScreen
 import io.github.gautamcoder4019k.sharekit.ui.components.FloatingTabBar
 import io.github.gautamcoder4019k.sharekit.ui.components.GlassSidebar
 import io.github.gautamcoder4019k.sharekit.ui.components.NavItem
 import io.github.gautamcoder4019k.sharekit.ui.core.ifNotNull
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.HazeLayer
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.LocalHazeState
 
 private val tabItems = listOf(
@@ -76,12 +76,9 @@ fun MainContent(component: MainComponent) {
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
                 if (!wide && selectedTab != null) {
-                    FloatingTabBar(
-                        items = tabItems,
-                        selected = selectedTab,
-                        onSelect = component::selectTab,
-                        modifier = Modifier.navigationBarsPadding(),
-                    )
+                    Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+                        FloatingTabBar(items = tabItems, selected = selectedTab, onSelect = component::selectTab)
+                    }
                 }
             },
         ) { padding ->
@@ -132,7 +129,7 @@ private fun PageContent(
     val hazeState = LocalHazeState.current
     ChildStack(
         stack = component.pages,
-        modifier = modifier.fillMaxSize().ifNotNull(hazeState) { hazeSource(it, zIndex = 1f) },
+        modifier = modifier.fillMaxSize().ifNotNull(hazeState) { hazeSource(it, zIndex = HazeLayer.Page) },
         animation = stackAnimation(fade()),
     ) { child ->
         when (val instance = child.instance) {
@@ -140,7 +137,6 @@ private fun PageContent(
             is MainComponent.Child.Receive -> ReceiveScreen(instance.component, onSettings, contentPadding)
             is MainComponent.Child.History -> HistoryScreen(instance.component, onSettings, contentPadding, snackbar)
             is MainComponent.Child.Settings -> SettingsScreen(instance.component, showBack = !wide, contentPadding = contentPadding)
-            is MainComponent.Child.Appearance -> AppearanceScreen(instance.component, contentPadding)
         }
     }
 }

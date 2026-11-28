@@ -78,9 +78,11 @@ import io.github.gautamcoder4019k.sharekit.ui.core.debounceClickable
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariants
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.VariantPreview
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.GlassBackdrop
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.GlassStrength
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.glass
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.hazeContent
 
 @Composable
 fun SendScreen(component: SendComponent, onSettings: (() -> Unit)?, contentPadding: PaddingValues) {
@@ -205,7 +207,7 @@ private fun MediaGrid(items: List<MediaItem>, selected: Set<String>, onToggle: (
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().hazeContent(),
     ) {
         items.groupBy { it.group }.forEach { (group, groupItems) ->
             item(span = { GridItemSpan(maxLineSpan) }, key = "header-$group") {
@@ -287,7 +289,7 @@ private fun FileList(items: List<MediaItem>, selected: Set<String>, onToggle: (S
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding),
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().hazeContent(),
     ) {
         item {
             SectionLabel("Recently picked")
@@ -326,7 +328,7 @@ private fun SelectionTray(count: Int, bytes: Long, onChooseDevice: () -> Unit, m
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
             .fillMaxWidth()
-            .glass(ShareKitTheme.shapes.pill, GlassStrength.Strong, elevation = 6.dp)
+            .glass(ShareKitTheme.shapes.pill, GlassStrength.Strong, elevation = 6.dp, backdrop = GlassBackdrop.Content)
             .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     ) {
         Column(Modifier.weight(1f)) {

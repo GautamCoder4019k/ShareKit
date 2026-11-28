@@ -41,6 +41,7 @@ import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariant
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.VariantPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.glass
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.hazeContent
 import kotlin.random.Random
 
 @Composable
@@ -58,8 +59,8 @@ fun ReceiveContent(
 ) {
     val colors = ShareKitTheme.colors
 
-    ShareKitScaffold("Receive", contentPadding = contentPadding, onSettings = onSettings) { padding ->
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding)) {
+    ShareKitScaffold("Receive", contentPadding = contentPadding, onSettings = onSettings, scrollsUnderTopBar = true) { padding ->
+        Column(Modifier.fillMaxSize().hazeContent().verticalScroll(rememberScrollState()).padding(padding)) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(28.dp),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),

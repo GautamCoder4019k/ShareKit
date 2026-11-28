@@ -1,10 +1,9 @@
 package io.github.gautamcoder4019k.sharekit.root
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,8 +17,10 @@ import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.s
 import com.arkivanov.decompose.extensions.compose.experimental.stack.animation.stackAnimation
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.feature.welcome.WelcomeScreen
 import io.github.gautamcoder4019k.sharekit.main.MainContent
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.HazeLayer
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.LocalHazeState
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.screenBackdrop
@@ -37,7 +38,7 @@ fun RootContent(component: RootComponent, modifier: Modifier = Modifier) {
     ShareKitTheme(dark) {
         CompositionLocalProvider(LocalHazeState provides hazeState) {
             Box(modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().screenBackdrop().hazeSource(hazeState, zIndex = 0f))
+                Box(Modifier.fillMaxSize().screenBackdrop().hazeSource(hazeState, zIndex = HazeLayer.Backdrop))
                 ChildStack(
                     stack = component.stack,
                     animation = stackAnimation(

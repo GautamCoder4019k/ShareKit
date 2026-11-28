@@ -6,23 +6,20 @@ import com.arkivanov.decompose.router.stack.StackNavigation
 import com.arkivanov.decompose.router.stack.bringToFront
 import com.arkivanov.decompose.router.stack.childStack
 import com.arkivanov.decompose.router.stack.pop
-import com.arkivanov.decompose.router.stack.pushToFront
 import com.arkivanov.decompose.value.Value
 import com.arkivanov.decompose.value.subscribe
 import com.arkivanov.essenty.backhandler.BackCallback
+import com.hoc081098.flowext.select
+import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
+import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.media.MediaRepository
-import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.data.nearby.NearbyRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.feature.history.HistoryComponent
 import io.github.gautamcoder4019k.sharekit.feature.receive.ReceiveComponent
 import io.github.gautamcoder4019k.sharekit.feature.send.SendComponent
-import io.github.gautamcoder4019k.sharekit.feature.settings.AppearanceComponent
 import io.github.gautamcoder4019k.sharekit.feature.settings.SettingsComponent
-import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
-import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
-import com.hoc081098.flowext.select
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -35,7 +32,6 @@ enum class Tab { Send, Receive, History }
 sealed interface Page {
     @Serializable data class Section(val tab: Tab) : Page
     @Serializable data object Settings : Page
-    @Serializable data object Appearance : Page
 }
 
 class MainComponent(
@@ -84,11 +80,9 @@ class MainComponent(
             SettingsComponent(
                 componentContext = context,
                 settings = settings,
-                openAppearance = { navigation.pushToFront(Page.Appearance) },
                 onBack = navigation::pop,
             ),
         )
-        Page.Appearance -> Child.Appearance(AppearanceComponent(context, settings, onBack = navigation::pop))
     }
 
     sealed interface Child {
@@ -96,6 +90,5 @@ class MainComponent(
         class Receive(val component: ReceiveComponent) : Child
         class History(val component: HistoryComponent) : Child
         class Settings(val component: SettingsComponent) : Child
-        class Appearance(val component: AppearanceComponent) : Child
     }
 }

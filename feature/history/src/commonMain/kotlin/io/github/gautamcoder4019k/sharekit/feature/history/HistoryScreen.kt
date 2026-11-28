@@ -56,6 +56,7 @@ import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariants
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.VariantPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
+import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.hazeContent
 
 @Composable
 fun HistoryScreen(
@@ -130,7 +131,7 @@ private fun HistoryList(records: List<TransferRecord>, onRemove: (TransferRecord
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().hazeContent(),
     ) {
         records.groupBy { it.today }.entries.sortedByDescending { it.key }.forEach { (today, group) ->
             item(key = "group-$today") {

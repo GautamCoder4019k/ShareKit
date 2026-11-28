@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 class SettingsComponent(
     componentContext: ComponentContext,
     private val settings: SettingsRepository,
-    val openAppearance: () -> Unit,
     val onBack: () -> Unit,
 ) : ComponentContext by componentContext {
 
@@ -18,15 +17,6 @@ class SettingsComponent(
     fun setKnockToConnect(enabled: Boolean) = settings.update { it.copy(knockToConnect = enabled) }
 
     fun setEncryption(enabled: Boolean) = settings.update { it.copy(encryptTransfers = enabled) }
-}
 
-class AppearanceComponent(
-    componentContext: ComponentContext,
-    private val settings: SettingsRepository,
-    val onBack: () -> Unit,
-) : ComponentContext by componentContext {
-
-    val state: StateFlow<AppSettings> = settings.settings
-
-    fun select(appearance: Appearance) = settings.update { it.copy(appearance = appearance) }
+    fun setAppearance(appearance: Appearance) = settings.update { it.copy(appearance = appearance) }
 }

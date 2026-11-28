@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -67,9 +68,9 @@ fun <T> SegmentedControl(
                     }
                 }
                 .padding(inset)
-                .shadow(3.dp, shape, clip = false)
+                .shadow(3.dp, shape, clip = false, ambientColor = colors.scrim.copy(alpha = 0.12f), spotColor = colors.scrim.copy(alpha = 0.12f))
                 .clip(shape)
-                .background(if (colors.isDark) colors.surfaceContainerHigh else colors.surface),
+                .background(lerp(colors.surface, colors.primary, 0.08f)),
         )
         Row(Modifier.selectableGroup()) {
             options.forEach { option ->
