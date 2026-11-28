@@ -12,6 +12,7 @@ kotlin {
 }
 dependencies {
     implementation(project(":shared"))
+    implementation(project(":transfer:transport"))
     implementation(libs.koin.android)
     implementation(libs.filekit.dialogs.compose)
 

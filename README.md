@@ -2,12 +2,13 @@
 
 Private, encrypted file sharing between nearby devices — Android, iPhone, Mac and Windows — written once in Kotlin Multiplatform.
 
-Pick photos or files, choose a nearby device, compare a 6‑digit code on both screens, and the files go straight from one device to the other. Nothing passes through a server and no internet connection or account is needed: devices find each other on the local network and talk directly, end‑to‑end encrypted.
+Pick photos or files, choose a nearby device, compare a 6‑digit code on both screens, and the files go straight from one device to the other. Nothing passes through a server and no internet connection or account is needed. Devices on the same Wi‑Fi find each other automatically, and Android phones can also connect directly over Wi‑Fi Direct with no shared network at all. Every transfer is end‑to‑end encrypted.
 
 ## Features
 
 - **Send and receive across platforms**: Android ⇄ iPhone ⇄ desktop, in any direction.
 - **Zero setup discovery**: devices announce themselves with mDNS/DNS‑SD (Bonjour) and appear automatically in the device list.
+- **No shared network needed between Android phones**: the receiving phone hosts its own Wi‑Fi Direct group and advertises it over Wi‑Fi Direct service discovery; the sender joins it and transfers at full Wi‑Fi speed (≈25 MB/s measured phone to phone).
 - **End‑to‑end encryption**: every session uses fresh X25519 keys and XChaCha20‑Poly1305; each device has a long‑term Ed25519 identity.
 - **Verification code**: both screens show the same 6‑digit code derived from the handshake, so you can tell you're connected to the right device.
 - **Accept before anything is saved**: the receiver sees who is sending what and accepts or declines.
@@ -24,19 +25,19 @@ feature/*                          send, receive, history, settings, welcome scr
 ui/*                               design system, shared components, modifiers
 data                               repositories, storage, platform glue for transfers
 transfer/engine                    sessions: handshake, offer/accept, streaming, verification
-transfer/transport                 TCP connections + service discovery per platform
+transfer/transport                 TCP connections, LAN discovery per platform, Wi‑Fi Direct on Android
 transfer/protocol                  message types and CBOR framing
 transfer/crypto                    libsodium wrappers (identity, key agreement, streams, hashing)
 core                               shared utilities
 ```
 
-The transfer stack is layered so each part can be tested on its own. The engine depends only on a `Transport` interface; tests run it over an in‑memory transport and over real TCP sockets.
+The transfer stack is layered so each part can be tested on its own. The engine depends only on a `Transport` interface; tests run it over an in‑memory transport and over real TCP sockets. A shared `CombinedTransport` runs LAN and Wi‑Fi Direct side by side, lists a device once even when it is reachable both ways, prefers LAN and falls back to Wi‑Fi Direct, and keeps LAN working if Wi‑Fi Direct is unavailable or its permission is denied.
 
-About **88% of the Kotlin code lives in `commonMain`** and is shared by every platform. Platform code is limited to service discovery (Android `NsdManager`, Apple Bonjour `NSNetService`, JmDNS on desktop), where received files are stored (Android `MediaStore`, iOS app Documents, desktop Downloads folder) and app entry points.
+About **88% of the Kotlin code lives in `commonMain`** and is shared by every platform. Platform code is limited to service discovery (Android `NsdManager`, Apple Bonjour `NSNetService`, JmDNS on desktop), Android's Wi‑Fi Direct group setup (which reuses the shared TCP layer), where received files are stored (Android `MediaStore`, iOS app Documents, desktop Downloads folder) and app entry points.
 
 ### How a transfer works
 
-1. **Discover**: the receiver advertises `_sharekit._tcp` with its device id, name and type. The sender browses and lists what it finds.
+1. **Discover**: the receiver advertises `_sharekit._tcp` with its device id, name and type, on the local network and, on Android, over Wi‑Fi Direct together with the name and password of a Wi‑Fi Direct group it hosts. The sender lists what it finds; for a Wi‑Fi Direct peer it joins that group first. The group password only grants a link: everything sent over it is still end‑to‑end encrypted and verified with the code below.
 2. **Handshake**: both sides exchange their identity key and a fresh ephemeral key, derive session keys with X25519 (`crypto_kx`), and open two XChaCha20‑Poly1305 secret streams. Each side then signs the handshake transcript with its Ed25519 identity key, proving it owns that identity. The 6‑digit verification code is derived from the same transcript, so a man‑in‑the‑middle would produce different codes on the two screens.
 3. **Offer**: the sender lists file names, sizes and types. The receiver accepts or declines.
 4. **Stream**: files are sent in 256 KiB encrypted chunks. The receiver writes to a temporary file, checks the BLAKE2b hash at the end, and only then moves the file into place.
@@ -60,13 +61,13 @@ Compose Multiplatform, Decompose, Koin (with compiler plugin), Ktor network sock
 
 ## Run it
 
-### Android (9.0 / API 28+)
+### Android (9.0 / API 28+; Wi‑Fi Direct needs Android 10+)
 
 ```bash
 ./gradlew :androidApp:installDebug
 ```
 
-or run the `androidApp` configuration from Android Studio.
+or run the `androidApp` configuration from Android Studio. On first launch ShareKit asks for the **Nearby devices** permission (Android 13+) or **precise location** (Android 10–12, where Location must also be switched on); both are only used for Wi‑Fi Direct. If you decline, sharing over Wi‑Fi still works.
 
 ### Desktop (macOS; Windows and Linux builds use the same code)
 
@@ -88,7 +89,7 @@ or run the `androidApp` configuration from Android Studio.
 
 ## Try it
 
-Put two devices on the **same Wi‑Fi network** (no internet access required), or run the desktop app plus one phone.
+Put two devices on the **same Wi‑Fi network** (no internet access required), or run the desktop app plus one phone. To try the offline mode, use **two Android phones that are not connected to any Wi‑Fi network**, with Wi‑Fi still switched on.
 
 1. On the receiving device, open **Receive**. It shows that it is waiting for files.
 2. On the sending device, open **Send**, tap **Photos & videos** or **Files**, and pick one or more items.
@@ -112,9 +113,10 @@ These cover the crypto primitives (including tamper detection), message encoding
 
 ## Roadmap
 
-ShareKit currently connects devices over a shared local network. Next:
+Android phones already connect without a shared network over Wi‑Fi Direct. iPhones and computers still need a shared network. Next:
 
-- Direct device‑to‑device links when there is no shared network (Wi‑Fi Aware, Wi‑Fi Direct / hotspot, Bluetooth LE for discovery) and QR pairing
+- iPhone and Mac without a shared network: join an Android phone's Wi‑Fi Direct group with a QR code; Multipeer Connectivity between Apple devices
+- Wi‑Fi Aware on phones that support it, and Bluetooth LE discovery
 - Remembering trusted devices so the code check is needed only once
 - Resuming interrupted transfers
 - Storing identity keys in Android Keystore / Apple Keychain

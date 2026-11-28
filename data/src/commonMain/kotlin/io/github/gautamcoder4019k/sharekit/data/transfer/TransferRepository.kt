@@ -15,6 +15,7 @@ import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferDirection
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferEngine
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferProgress
 import io.github.gautamcoder4019k.sharekit.transfer.protocol.DeviceInfo
+import io.github.gautamcoder4019k.sharekit.transfer.transport.CombinedTransport
 import io.github.gautamcoder4019k.sharekit.transfer.transport.DiscoveredPeer
 import io.github.gautamcoder4019k.sharekit.transfer.transport.LanTransport
 import kotlinx.coroutines.CoroutineScope
@@ -68,7 +69,7 @@ class EngineTransferRepository(
         Sodium.init()
         val stored = withContext(Dispatchers.IO) { IdentityStore.loadOrCreate(platform.dataDirectory) }
         val device = DeviceInfo(stored.deviceId, settings.settings.value.deviceName, platform.deviceType)
-        TransferEngine(stored.identity, device, LanTransport(platform.discovery), scope).also { engine ->
+        TransferEngine(stored.identity, device, CombinedTransport(listOf(LanTransport(platform.discovery)) + platform.offlineTransports) { transport, error -> println("ShareKit ${transport.name}: $error") }, scope).also { engine ->
             scope.launch { engine.incoming.collect { record(it.transfer) } }
         }
     }

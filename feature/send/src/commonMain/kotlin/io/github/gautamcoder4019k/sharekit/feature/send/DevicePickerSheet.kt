@@ -117,7 +117,7 @@ fun DevicePickerContent(
         }
         if (devices.isEmpty()) {
             Text(
-                "Open ShareKit on the other device and go to Receive. For now both devices need to be on the same Wi-Fi.",
+                "Open ShareKit on the other device and go to Receive. Android phones connect directly; iPhones and computers need to be on the same Wi-Fi for now.",
                 style = ShareKitTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )

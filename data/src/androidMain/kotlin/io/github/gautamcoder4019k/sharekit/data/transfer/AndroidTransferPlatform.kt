@@ -7,6 +7,9 @@ import android.provider.Settings
 import io.github.gautamcoder4019k.sharekit.transfer.engine.IncomingFileStore
 import io.github.gautamcoder4019k.sharekit.transfer.transport.NsdDiscovery
 import io.github.gautamcoder4019k.sharekit.transfer.transport.ServiceDiscovery
+import io.github.gautamcoder4019k.sharekit.transfer.transport.Transport
+import io.github.gautamcoder4019k.sharekit.transfer.transport.WifiDirectPermissions
+import io.github.gautamcoder4019k.sharekit.transfer.transport.WifiDirectTransport
 import kotlinx.io.files.Path
 import org.koin.core.annotation.Single
 
@@ -14,6 +17,10 @@ import org.koin.core.annotation.Single
 class AndroidTransferPlatform(private val context: Context) : TransferPlatform {
 
     override val discovery: ServiceDiscovery by lazy { NsdDiscovery(context) }
+
+    override val offlineTransports: List<Transport> by lazy {
+        if (WifiDirectPermissions.isSupported(context)) listOf(WifiDirectTransport(context)) else emptyList()
+    }
 
     override val deviceType: String
         get() = if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet" else "phone"
