@@ -19,3 +19,8 @@ captures
 node_modules/
 
 .claude/settings.local.json
+
+.claude/
+docs/design/
+iosApp/Configuration/Config.local.xcconfig
+ESSAY.draft.md
