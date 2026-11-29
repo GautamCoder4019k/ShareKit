@@ -40,6 +40,7 @@ import io.github.gautamcoder4019k.sharekit.feature.history.HistoryScreen
 import io.github.gautamcoder4019k.sharekit.feature.receive.ReceiveScreen
 import io.github.gautamcoder4019k.sharekit.feature.send.SendScreen
 import io.github.gautamcoder4019k.sharekit.feature.settings.SettingsScreen
+import io.github.gautamcoder4019k.sharekit.feature.settings.TrustedDevicesScreen
 import io.github.gautamcoder4019k.sharekit.ui.components.FloatingTabBar
 import io.github.gautamcoder4019k.sharekit.ui.components.GlassSidebar
 import io.github.gautamcoder4019k.sharekit.ui.components.NavItem
@@ -137,6 +138,7 @@ private fun PageContent(
             is MainComponent.Child.Receive -> ReceiveScreen(instance.component, onSettings, contentPadding)
             is MainComponent.Child.History -> HistoryScreen(instance.component, onSettings, contentPadding, snackbar)
             is MainComponent.Child.Settings -> SettingsScreen(instance.component, showBack = !wide, contentPadding = contentPadding)
+            is MainComponent.Child.TrustedDevices -> TrustedDevicesScreen(instance.component, contentPadding)
         }
     }
 }

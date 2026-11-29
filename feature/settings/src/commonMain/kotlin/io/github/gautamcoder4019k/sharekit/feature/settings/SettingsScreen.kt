@@ -64,8 +64,11 @@ import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.hazeContent
 @Composable
 fun SettingsScreen(component: SettingsComponent, showBack: Boolean, contentPadding: PaddingValues) {
     val settings by component.state.collectAsStateWithLifecycle()
+    val trusted by component.trustedDevices.collectAsStateWithLifecycle()
     SettingsContent(
         settings = settings,
+        trustedCount = trusted.size,
+        onTrustedDevices = component.onOpenTrustedDevices,
         onBack = if (showBack) component.onBack else null,
         onAppearance = component::setAppearance,
         onKnockToConnect = component::setKnockToConnect,
@@ -77,6 +80,8 @@ fun SettingsScreen(component: SettingsComponent, showBack: Boolean, contentPaddi
 @Composable
 fun SettingsContent(
     settings: AppSettings,
+    trustedCount: Int,
+    onTrustedDevices: () -> Unit,
     onBack: (() -> Unit)?,
     onAppearance: (Appearance) -> Unit,
     onKnockToConnect: (Boolean) -> Unit,
@@ -99,7 +104,7 @@ fun SettingsContent(
         GlassGroup {
             SwitchRow(Icons.Outlined.Lock, "Encrypt transfers", "Keeps files private on the way", settings.encryptTransfers, onEncryption)
             GroupDivider()
-            ValueRow(Icons.Outlined.VerifiedUser, "Trusted devices", "3")
+            ValueRow(Icons.Outlined.VerifiedUser, "Trusted devices", trustedCount.toString(), onClick = onTrustedDevices)
         }
         GlassGroup {
             ValueRow(Icons.Outlined.Info, "About ShareKit", "Version 1.0")
@@ -150,7 +155,7 @@ private fun AppearanceRow(selected: Appearance, onSelect: (Appearance) -> Unit) 
 }
 
 @Composable
-private fun SettingsScaffold(title: String, onBack: (() -> Unit)?, contentPadding: PaddingValues, content: @Composable () -> Unit) {
+internal fun SettingsScaffold(title: String, onBack: (() -> Unit)?, contentPadding: PaddingValues, content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         ShareKitScaffold(
             title,
@@ -252,11 +257,27 @@ private fun Appearance.icon() = when (this) {
 @Preview
 @Composable
 private fun SettingsPreview() = ScreenPreview {
-    SettingsContent(AppSettings(deviceName = "Gautam's Pixel 9"), onBack = {}, onAppearance = {}, onKnockToConnect = {}, onEncryption = {})
+    SettingsContent(
+        AppSettings(deviceName = "Gautam's Pixel 9"),
+        trustedCount = 1,
+        onTrustedDevices = {},
+        onBack = {},
+        onAppearance = {},
+        onKnockToConnect = {},
+        onEncryption = {},
+    )
 }
 
 @ScreenVariants
 @Composable
 private fun SettingsVariants() = VariantPreview {
-    SettingsContent(AppSettings(deviceName = "Gautam's Pixel 9"), onBack = {}, onAppearance = {}, onKnockToConnect = {}, onEncryption = {})
+    SettingsContent(
+        AppSettings(deviceName = "Gautam's Pixel 9"),
+        trustedCount = 1,
+        onTrustedDevices = {},
+        onBack = {},
+        onAppearance = {},
+        onKnockToConnect = {},
+        onEncryption = {},
+    )
 }

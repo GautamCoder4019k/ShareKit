@@ -34,9 +34,11 @@ import io.github.gautamcoder4019k.sharekit.core.pluralize
 import io.github.gautamcoder4019k.sharekit.data.models.DeviceType
 import io.github.gautamcoder4019k.sharekit.data.models.NearbyDevice
 import io.github.gautamcoder4019k.sharekit.data.models.Trust
+import io.github.gautamcoder4019k.sharekit.transfer.engine.PeerTrust
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferDirection
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferProgress
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus
+import io.github.gautamcoder4019k.sharekit.transfer.protocol.DeclineReason
 import io.github.gautamcoder4019k.sharekit.transfer.protocol.DeviceInfo
 import io.github.gautamcoder4019k.sharekit.transfer.protocol.FileEntry
 import io.github.gautamcoder4019k.sharekit.ui.components.ButtonStyle
@@ -159,13 +161,24 @@ fun SendStatusContent(
     val finished = state is SendSheetState.Error || status?.isFinished == true
     val message = when {
         state is SendSheetState.Error -> state.message
+
         status == null || status == TransferStatus.Connecting -> "Connecting to $deviceName…"
+
         status == TransferStatus.AwaitingResponse -> "Waiting for $deviceName to accept"
+
         status == TransferStatus.Transferring -> "Sending · ${(progress.fraction * 100).toInt()}% · ${formatBytes(progress.bytesDone)} of ${formatBytes(progress.bytesTotal)}"
+
         status == TransferStatus.Completed -> "Sent to $deviceName"
+
+        status is TransferStatus.Declined && status.reason == DeclineReason.NotAllowed ->
+            "$deviceName only accepts files from trusted devices. Ask them to switch Receive to Everyone, then try again."
+
         status is TransferStatus.Declined -> "$deviceName declined"
+
         status == TransferStatus.Cancelled -> "Cancelled"
+
         status is TransferStatus.Failed -> status.message
+
         else -> ""
     }
     Column(
@@ -181,14 +194,21 @@ fun SendStatusContent(
             )
             GlassIconButton(Icons.Outlined.Close, "Close", onClose)
         }
-        progress?.shortCode?.let { code ->
+        val code = progress?.shortCode
+        val trust = progress?.peerTrust
+        if (code != null && trust != null && status in listOf(TransferStatus.AwaitingResponse, TransferStatus.Transferring, TransferStatus.Completed)) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 modifier = Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.medium, elevation = 0.dp).padding(16.dp),
             ) {
-                Text("Verification code", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
-                Text("${code.take(3)} ${code.drop(3)}", style = ShareKitTheme.typography.code, color = colors.onSurface)
-                Text("Check it matches the code on $deviceName.", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                if (trust == PeerTrust.Trusted) {
+                    Text("Trusted device", style = ShareKitTheme.typography.titleSmall, color = colors.onSurface)
+                    Text("You've compared codes with $deviceName before.", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                } else {
+                    Text("Verification code", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                    Text("${code.take(3)} ${code.drop(3)}", style = ShareKitTheme.typography.code, color = colors.onSurface)
+                    Text("Check it matches the code on $deviceName. Once they accept, both devices remember each other.", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                }
             }
         }
         Text(message, style = ShareKitTheme.typography.body, color = if (status is TransferStatus.Failed || state is SendSheetState.Error) colors.error else colors.onSurface)
@@ -261,6 +281,7 @@ private fun SendStatusPreview() = ThemedPreview {
                 status = TransferStatus.Transferring,
                 peer = DeviceInfo("p", "Priya's iPhone", "phone"),
                 shortCode = "482913",
+                peerTrust = PeerTrust.New,
                 files = listOf(FileEntry(0, "IMG_2042.HEIC", 3_900_000)),
                 bytesDone = 1_700_000,
             ),

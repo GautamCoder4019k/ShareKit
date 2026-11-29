@@ -11,9 +11,10 @@ Pick photos or files, choose a nearby device, compare a 6‑digit code on both s
 - **No shared network needed between Android phones**: the receiving phone hosts its own Wi‑Fi Direct group and advertises it over Wi‑Fi Direct service discovery; the sender joins it and transfers at full Wi‑Fi speed (≈25 MB/s measured phone to phone).
 - **End‑to‑end encryption**: every session uses fresh X25519 keys and XChaCha20‑Poly1305; each device has a long‑term Ed25519 identity.
 - **Verification code**: both screens show the same 6‑digit code derived from the handshake, so you can tell you're connected to the right device.
+- **Trusted devices**: after you compare the code once, a device is remembered by its identity key and skips the code next time. If its key changes, ShareKit warns you, and the sender stops before offering any files. With "Who can send to you" set to Contacts, only trusted devices can send.
 - **Accept before anything is saved**: the receiver sees who is sending what and accepts or declines.
 - **Integrity checked**: every file is hashed with BLAKE2b while streaming; a damaged file is discarded instead of saved.
-- **Live progress and history**: progress on both sides and a history of finished transfers.
+- **Live progress and history**: progress on both sides, and a history of finished transfers that is kept between launches.
 - **Adaptive UI**: one Compose Multiplatform UI with light/dark themes that adapts from phones to desktop windows.
 
 ## Architecture
@@ -117,7 +118,6 @@ Android phones already connect without a shared network over Wi‑Fi Direct. iPh
 
 - iPhone and Mac without a shared network: join an Android phone's Wi‑Fi Direct group with a QR code; Multipeer Connectivity between Apple devices
 - Wi‑Fi Aware on phones that support it, and Bluetooth LE discovery
-- Remembering trusted devices so the code check is needed only once
 - Resuming interrupted transfers
 - Storing identity keys in Android Keystore / Apple Keychain
 

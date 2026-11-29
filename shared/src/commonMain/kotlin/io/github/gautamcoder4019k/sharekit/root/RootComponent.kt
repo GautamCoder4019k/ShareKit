@@ -15,6 +15,7 @@ import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
+import io.github.gautamcoder4019k.sharekit.data.trust.TrustRepository
 import io.github.gautamcoder4019k.sharekit.feature.welcome.WelcomeComponent
 import io.github.gautamcoder4019k.sharekit.main.MainComponent
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +44,7 @@ class DefaultRootComponent(
     private val settings: SettingsRepository,
     private val transfers: TransferRepository,
     private val history: HistoryRepository,
+    private val trust: TrustRepository,
 ) : RootComponent,
     ComponentContext by componentContext {
 
@@ -78,6 +80,7 @@ class DefaultRootComponent(
                 settings = settings,
                 transfers = transfers,
                 history = history,
+                trust = trust,
             ),
         )
     }

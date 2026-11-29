@@ -6,10 +6,14 @@ import io.github.gautamcoder4019k.sharekit.data.models.DeviceType
 import io.github.gautamcoder4019k.sharekit.data.models.Direction
 import io.github.gautamcoder4019k.sharekit.data.models.TransferRecord
 import io.github.gautamcoder4019k.sharekit.data.models.TransferStatus
+import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
+import io.github.gautamcoder4019k.sharekit.data.trust.TrustRepository
+import io.github.gautamcoder4019k.sharekit.data.trust.deviceTypeOf
 import io.github.gautamcoder4019k.sharekit.transfer.crypto.Sodium
 import io.github.gautamcoder4019k.sharekit.transfer.engine.IncomingRequest
 import io.github.gautamcoder4019k.sharekit.transfer.engine.OutgoingFile
+import io.github.gautamcoder4019k.sharekit.transfer.engine.PeerTrust
 import io.github.gautamcoder4019k.sharekit.transfer.engine.Transfer
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferDirection
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferEngine
@@ -26,19 +30,17 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.koin.core.annotation.Single
 import kotlin.time.Clock
 
-data class NearbyPeer(val id: String, val name: String, val type: DeviceType)
+data class NearbyPeer(val id: String, val name: String, val type: DeviceType, val trusted: Boolean)
 
 class PeerUnavailableException : Exception("That device is no longer nearby")
 
@@ -61,6 +63,7 @@ class EngineTransferRepository(
     private val platform: TransferPlatform,
     private val settings: SettingsRepository,
     private val history: HistoryRepository,
+    private val trust: TrustRepository,
 ) : TransferRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val peers = MutableStateFlow<List<DiscoveredPeer>>(emptyList())
@@ -69,7 +72,15 @@ class EngineTransferRepository(
         Sodium.init()
         val stored = withContext(Dispatchers.IO) { IdentityStore.loadOrCreate(platform.dataDirectory) }
         val device = DeviceInfo(stored.deviceId, settings.settings.value.deviceName, platform.deviceType)
-        TransferEngine(stored.identity, device, CombinedTransport(listOf(LanTransport(platform.discovery)) + platform.offlineTransports) { transport, error -> println("ShareKit ${transport.name}: $error") }, scope).also { engine ->
+        val transport = CombinedTransport(listOf(LanTransport(platform.discovery)) + platform.offlineTransports) { transport, error -> println("ShareKit ${transport.name}: $error") }
+        TransferEngine(
+            identity = stored.identity,
+            device = device,
+            transport = transport,
+            scope = scope,
+            trustStore = trust,
+            acceptsFrom = { peerTrust -> settings.settings.value.visibility == Visibility.Everyone || peerTrust == PeerTrust.Trusted },
+        ).also { engine ->
             scope.launch { engine.incoming.collect { record(it.transfer) } }
         }
     }
@@ -78,7 +89,10 @@ class EngineTransferRepository(
 
     override fun nearby(): Flow<List<NearbyPeer>> = flow { emitAll(engine.await().nearby()) }
         .onEach { peers.value = it }
-        .map { found -> found.map { NearbyPeer(it.advertisement.deviceId, it.advertisement.name, deviceTypeOf(it.advertisement.type)) } }
+        .combine(trust.devices) { found, trusted ->
+            val trustedIds = trusted.mapTo(mutableSetOf()) { it.deviceId }
+            found.map { NearbyPeer(it.advertisement.deviceId, it.advertisement.name, deviceTypeOf(it.advertisement.type), it.advertisement.deviceId in trustedIds) }
+        }
         .safeCatch { emit(emptyList()) }
 
     override fun incoming(): Flow<IncomingRequest> = flow { emitAll(engine.await().incoming) }
@@ -104,27 +118,18 @@ class EngineTransferRepository(
     private fun TransferProgress.toRecord(): TransferRecord {
         val first = files.first().name
         val title = if (files.size == 1) first else "$first and ${files.size - 1} more"
-        val time = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
         return TransferRecord(
             id = transferId,
             title = title,
             deviceName = peer?.name ?: "Unknown device",
             direction = if (direction == TransferDirection.Outgoing) Direction.Sent else Direction.Received,
             sizeBytes = bytesTotal,
-            time = "${time.hour.toString().padStart(2, '0')}:${time.minute.toString().padStart(2, '0')}",
-            today = true,
+            timestamp = Clock.System.now().toEpochMilliseconds(),
             status = when (status) {
                 is io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus.Completed -> TransferStatus.Done
                 is io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus.Declined -> TransferStatus.Declined
                 else -> if (bytesDone > 0) TransferStatus.Partial else TransferStatus.Stopped
             },
         )
-    }
-
-    private fun deviceTypeOf(type: String) = when (type) {
-        "tablet" -> DeviceType.Tablet
-        "laptop" -> DeviceType.Laptop
-        "desktop" -> DeviceType.Desktop
-        else -> DeviceType.Phone
     }
 }

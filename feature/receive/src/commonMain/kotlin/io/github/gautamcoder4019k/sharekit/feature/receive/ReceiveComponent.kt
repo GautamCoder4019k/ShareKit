@@ -10,6 +10,7 @@ import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.transfer.engine.IncomingRequest
+import io.github.gautamcoder4019k.sharekit.transfer.engine.PeerTrust
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferProgress
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus
 import io.github.gautamcoder4019k.sharekit.transfer.protocol.FileEntry
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
-data class ReceiveRequest(val peerName: String, val shortCode: String, val files: List<FileEntry>)
+data class ReceiveRequest(val peerName: String, val shortCode: String, val trust: PeerTrust, val files: List<FileEntry>)
 
 sealed interface Listening {
     data object Starting : Listening
@@ -57,7 +58,7 @@ class ReceiveComponent(
         transfers.incoming()
             .onEach { incoming ->
                 pending = incoming
-                request.value = ReceiveRequest(incoming.peer.name, incoming.shortCode, incoming.files)
+                request.value = ReceiveRequest(incoming.peer.name, incoming.shortCode, incoming.trust, incoming.files)
                 scope.launch {
                     incoming.transfer.progress.collect { progress ->
                         if (progress.status != TransferStatus.AwaitingResponse) active.value = progress

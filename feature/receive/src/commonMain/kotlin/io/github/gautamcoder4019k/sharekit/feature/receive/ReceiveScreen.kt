@@ -37,6 +37,7 @@ import io.github.gautamcoder4019k.sharekit.core.formatBytes
 import io.github.gautamcoder4019k.sharekit.core.pluralize
 import io.github.gautamcoder4019k.sharekit.data.models.AppSettings
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
+import io.github.gautamcoder4019k.sharekit.transfer.engine.PeerTrust
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferDirection
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferProgress
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus
@@ -91,9 +92,25 @@ fun IncomingRequestDialog(request: ReceiveRequest, onAccept: () -> Unit, onDecli
                     color = colors.onSurfaceVariant,
                 )
                 Column(Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.medium, elevation = 0.dp).padding(12.dp)) {
-                    Text("Verification code", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
-                    Text("${request.shortCode.take(3)} ${request.shortCode.drop(3)}", style = ShareKitTheme.typography.code, color = colors.onSurface)
-                    Text("Check it matches the code on ${request.peerName}.", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                    if (request.trust == PeerTrust.Trusted) {
+                        Text("Trusted device", style = ShareKitTheme.typography.titleSmall, color = colors.onSurface)
+                        Text("You've compared codes with ${request.peerName} before.", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                    } else {
+                        if (request.trust == PeerTrust.KeyChanged) {
+                            Text(
+                                "${request.peerName} has a new identity since you last connected. Compare the code carefully.",
+                                style = ShareKitTheme.typography.caption,
+                                color = colors.error,
+                            )
+                        }
+                        Text("Verification code", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
+                        Text("${request.shortCode.take(3)} ${request.shortCode.drop(3)}", style = ShareKitTheme.typography.code, color = colors.onSurface)
+                        Text(
+                            "Check it matches the code on ${request.peerName}. Accepting remembers this device.",
+                            style = ShareKitTheme.typography.caption,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },
@@ -178,9 +195,9 @@ fun ReceiveContent(
                     )
                     Text(
                         if (settings.visibility == Visibility.Everyone) {
-                            "Anyone nearby can find you for 10 minutes. You still accept every transfer."
+                            "Anyone nearby can send to you for 10 minutes. You still accept every transfer."
                         } else {
-                            "Only people in your contacts can find you."
+                            "Only trusted devices can send to you. Switch to Everyone to connect a new device."
                         },
                         style = ShareKitTheme.typography.caption,
                         color = colors.onSurfaceVariant,
@@ -284,7 +301,7 @@ private fun ReceiveInProgressPreview() = ScreenPreview {
 @Composable
 private fun IncomingRequestPreview() = ThemedPreview {
     IncomingRequestDialog(
-        ReceiveRequest("Gautam's MacBook", "482913", listOf(FileEntry(0, "Trip.mp4", 248_000_000), FileEntry(1, "notes.pdf", 2_000_000))),
+        ReceiveRequest("Gautam's MacBook", "482913", PeerTrust.New, listOf(FileEntry(0, "Trip.mp4", 248_000_000), FileEntry(1, "notes.pdf", 2_000_000))),
         onAccept = {},
         onDecline = {},
     )

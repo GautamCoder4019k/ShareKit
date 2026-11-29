@@ -40,11 +40,15 @@ import kotlin.time.Duration.Companion.minutes
 
 private class RemoteCancelledException : Exception("Cancelled by the other device")
 
+private class IdentityChangedException(name: String) : Exception("$name has a new identity since you last connected. If they reinstalled ShareKit, remove them in Settings → Trusted devices and send again.")
+
 class TransferEngine(
     private val identity: IdentityKeyPair,
     private val device: DeviceInfo,
     private val transport: Transport,
     private val scope: CoroutineScope,
+    private val trustStore: TrustStore = NoTrustStore,
+    private val acceptsFrom: (PeerTrust) -> Boolean = { true },
     private val responseTimeout: Duration = 2.minutes,
 ) {
     private val hostingLock = Mutex()
@@ -79,10 +83,13 @@ class TransferEngine(
                 connection = transport.connect(peer)
                 val secure = handshake(connection, Role.Initiator, identity, device)
                 channel = secure
-                state.update { it.copy(status = TransferStatus.AwaitingResponse, peer = secure.peer, shortCode = secure.shortCode) }
+                val trust = trustStore.trustOf(secure.peer.deviceId, secure.peerIdentityKey)
+                state.update { it.copy(peer = secure.peer, shortCode = secure.shortCode, peerTrust = trust) }
+                if (trust == PeerTrust.KeyChanged) throw IdentityChangedException(secure.peer.name)
+                state.update { it.copy(status = TransferStatus.AwaitingResponse) }
                 secure.send(Message.Offer(transferId, entries))
                 when (val reply = secure.receive()) {
-                    is Message.Accept -> Unit
+                    is Message.Accept -> trustStore.remember(secure.peer, secure.peerIdentityKey)
 
                     is Message.Decline -> {
                         state.update { it.copy(status = TransferStatus.Declined(reply.reason)) }
@@ -146,22 +153,29 @@ class TransferEngine(
                 val secure = handshake(connection, Role.Responder, identity, device)
                 channel = secure
                 val offer = secure.receive() as? Message.Offer ?: throw ProtocolException("Expected an offer")
+                val trust = trustStore.trustOf(secure.peer.deviceId, secure.peerIdentityKey)
+                if (!acceptsFrom(trust)) {
+                    secure.send(Message.Decline(offer.transferId, DeclineReason.NotAllowed))
+                    return@launch
+                }
                 state.value = TransferProgress(
                     transferId = offer.transferId,
                     direction = TransferDirection.Incoming,
                     status = TransferStatus.AwaitingResponse,
                     peer = secure.peer,
                     shortCode = secure.shortCode,
+                    peerTrust = trust,
                     files = offer.files,
                 )
                 val decision = CompletableDeferred<Boolean>()
-                incoming.emit(IncomingRequest(offer.transferId, secure.peer, secure.shortCode, offer.files, Transfer(state, coroutineContext[kotlinx.coroutines.Job]!!), decision))
+                incoming.emit(IncomingRequest(offer.transferId, secure.peer, secure.shortCode, trust, offer.files, Transfer(state, coroutineContext[kotlinx.coroutines.Job]!!), decision))
                 val accepted = withTimeoutOrNull(responseTimeout) { decision.await() } ?: false
                 if (!accepted) {
                     secure.send(Message.Decline(offer.transferId, DeclineReason.UserDeclined))
                     state.update { it.copy(status = TransferStatus.Declined(DeclineReason.UserDeclined)) }
                     return@launch
                 }
+                trustStore.remember(secure.peer, secure.peerIdentityKey)
                 secure.send(Message.Accept(offer.transferId))
                 state.update { it.copy(status = TransferStatus.Transferring) }
                 receiveFiles(secure, offer, store, openFiles, state)

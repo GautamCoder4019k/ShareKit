@@ -1,0 +1,64 @@
+# Milestones
+
+## Milestone 1: encrypted transfer on the same Wi‑Fi — done
+
+- Android, iPhone and Mac find each other over mDNS and send files over TCP.
+- Ed25519 identities, X25519 key exchange, XChaCha20‑Poly1305 stream encryption, BLAKE2b file hashes.
+- A 6‑digit code from the handshake that both people compare.
+
+## Milestone 2: Android ↔ Android with no shared network — done
+
+- Wi‑Fi Direct transport: the receiver hosts a group, the sender finds it through P2P DNS‑SD and joins it.
+- `CombinedTransport` merges LAN and Wi‑Fi Direct, lists each device once and falls back between them.
+- About 25 MB/s on 5 GHz.
+
+Loose ends:
+
+- [ ] Test Wi‑Fi Direct on an R8 release build.
+- [ ] Check LAN still works with the nearby‑devices permission denied.
+- [ ] Stop Receive recreating its group on a short pause (for example MIUI's low‑battery popup).
+- [ ] Handle senders that can't join a 5 GHz group: a clear message or a 2.4 GHz fallback.
+
+## Milestone 3: trusted devices and saved data
+
+Settings, history and the trust list are saved as small JSON files next to `identity.bin` (written to a temp file, then moved into place). KStore was the first pick, but it only reads asynchronously, and the app needs the saved settings before its first screen.
+
+- [x] Save settings between launches. "Everyone" turns back into "Contacts" after 10 minutes and on every launch.
+- [x] Save transfer history between launches (last 200).
+- [x] Trust list with each device's identity key, name and date added.
+- [x] The engine marks each transfer as trusted, new or key changed, from the identity key proven in the handshake.
+- [x] Accepting after comparing the code makes both devices remember each other.
+- [x] Trusted devices skip the code but still ask to accept; a changed key shows a warning and the code.
+- [x] Enforce the Contacts / Everyone setting: in Contacts mode only trusted devices can send, and the sender is told to ask for Everyone.
+- [x] Device list marks remembered devices as Trusted (by device ID; the key is checked in the handshake).
+- [x] Settings: a Trusted devices list with remove.
+- [x] Engine tests for trusted, new and changed keys and for Contacts mode; file store tests.
+- [ ] Check on two phones that the second transfer skips the code.
+
+Later in this area:
+
+- [ ] Identity key in Android Keystore / Apple Keychain (KSafe 3.3.2, `eu.anifantakis:ksafe`).
+
+## Milestone 4: iPhone and Mac with no shared network
+
+Libraries: qrose 1.3.1 (QR generation), EasyQRScan 0.7.2 (QR scanning).
+
+- [ ] An iPhone or Mac joins an Android phone's Wi‑Fi Direct group by scanning a QR code with the group's name, password and port.
+- [ ] Multipeer Connectivity for iPhone ↔ Mac.
+
+## Milestone 5: polish
+
+- [ ] Keep transfers running in the background.
+- [ ] Resume interrupted transfers.
+- [ ] Tap phones together to connect.
+- [ ] Wi‑Fi Aware on phones that have it.
+- [ ] Bluetooth LE discovery (Kable 0.46.0 for scanning; advertising needs platform code).
+
+## Other gaps
+
+- [ ] Android sends files named `photopicker-….jpg`.
+- [ ] The iPhone appears as just "iPhone".
+- [ ] The History icon is guessed from the file name.
+- [ ] Desktop always calls itself a laptop.
+- [ ] The Mac app needs `brew install libsodium`; the library isn't bundled.
+- [ ] Android 17's local‑network permission isn't handled.

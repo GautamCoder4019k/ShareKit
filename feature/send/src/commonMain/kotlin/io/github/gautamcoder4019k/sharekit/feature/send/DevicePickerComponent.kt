@@ -38,7 +38,7 @@ class DevicePickerComponent(
     val itemCount: Int = files.size
 
     val devices: StateFlow<List<NearbyDevice>> = transfers.nearby()
-        .map { peers -> peers.map { NearbyDevice(it.id, it.name, it.type, Trust.New) } }
+        .map { peers -> peers.map { NearbyDevice(it.id, it.name, it.type, if (it.trusted) Trust.Trusted else Trust.New) } }
         .safeCatch()
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 

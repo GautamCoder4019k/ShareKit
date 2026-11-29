@@ -11,5 +11,8 @@ kotlin {
             implementation(libs.filekit.core)
             implementation(libs.kotlinx.datetime)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
     }
 }

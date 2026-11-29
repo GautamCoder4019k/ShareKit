@@ -15,10 +15,12 @@ import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
+import io.github.gautamcoder4019k.sharekit.data.trust.TrustRepository
 import io.github.gautamcoder4019k.sharekit.feature.history.HistoryComponent
 import io.github.gautamcoder4019k.sharekit.feature.receive.ReceiveComponent
 import io.github.gautamcoder4019k.sharekit.feature.send.SendComponent
 import io.github.gautamcoder4019k.sharekit.feature.settings.SettingsComponent
+import io.github.gautamcoder4019k.sharekit.feature.settings.TrustedDevicesComponent
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -32,6 +34,8 @@ sealed interface Page {
     @Serializable data class Section(val tab: Tab) : Page
 
     @Serializable data object Settings : Page
+
+    @Serializable data object TrustedDevices : Page
 }
 
 class MainComponent(
@@ -39,6 +43,7 @@ class MainComponent(
     private val settings: SettingsRepository,
     private val transfers: TransferRepository,
     private val history: HistoryRepository,
+    private val trust: TrustRepository,
 ) : ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Page>()
@@ -80,9 +85,13 @@ class MainComponent(
             SettingsComponent(
                 componentContext = context,
                 settings = settings,
+                trust = trust,
                 onBack = navigation::pop,
+                onOpenTrustedDevices = { navigation.bringToFront(Page.TrustedDevices) },
             ),
         )
+
+        Page.TrustedDevices -> Child.TrustedDevices(TrustedDevicesComponent(context, trust, onBack = navigation::pop))
     }
 
     sealed interface Child {
@@ -90,5 +99,6 @@ class MainComponent(
         class Receive(val component: ReceiveComponent) : Child
         class History(val component: HistoryComponent) : Child
         class Settings(val component: SettingsComponent) : Child
+        class TrustedDevices(val component: TrustedDevicesComponent) : Child
     }
 }
