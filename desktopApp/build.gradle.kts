@@ -29,6 +29,16 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "io.github.gautamcoder4019k.sharekit"
             packageVersion = "1.0.0"
+
+            macOS {
+                iconFile.set(project.file("icons/ShareKit.icns"))
+            }
+            windows {
+                iconFile.set(project.file("icons/ShareKit.ico"))
+            }
+            linux {
+                iconFile.set(project.file("icons/ShareKit.png"))
+            }
         }
     }
 }
