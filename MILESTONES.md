@@ -60,5 +60,5 @@ Libraries: qrose 1.3.1 (QR generation), EasyQRScan 0.7.2 (QR scanning).
 - [x] The iPhone appears as just "iPhone". Now its model, e.g. "iPhone 13".
 - [x] The History icon is guessed from the file name. Now picked by file type, with thumbnails for photos and videos.
 - [x] Desktop always calls itself a laptop. Now a laptop only when it has a battery.
-- [ ] The Mac app needs `brew install libsodium`; the library isn't bundled.
+- [x] The Mac app needs `brew install libsodium`. It never did: the bindings ship libsodium for every desktop OS, and the Homebrew path is gone.
 - [ ] Android 17's local‑network permission isn't handled.

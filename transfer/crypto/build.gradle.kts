@@ -12,7 +12,3 @@ kotlin {
         }
     }
 }
-
-tasks.withType<Test>().configureEach {
-    systemProperty("jna.library.path", providers.gradleProperty("libsodium.path").getOrElse("/opt/homebrew/lib"))
-}

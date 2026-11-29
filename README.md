@@ -52,13 +52,7 @@ Compose Multiplatform, Decompose, Koin (with compiler plugin), Ktor network sock
 - JDK 21
 - Android Studio (latest stable) or IntelliJ IDEA with the Kotlin Multiplatform plugin
 - For iOS: a Mac with Xcode 27, and an iOS 18.2+ device or simulator
-- For the macOS desktop app: libsodium from Homebrew
-
-  ```bash
-  brew install libsodium
-  ```
-
-  If Homebrew lives somewhere other than `/opt/homebrew`, add `libsodium.path=<dir containing libsodium.dylib>` to `~/.gradle/gradle.properties`. Windows and Linux use the libsodium binaries bundled with the bindings.
+- No native setup on any desktop OS: the libsodium bindings ship libsodium for macOS (Intel and Apple silicon), Windows and Linux
 
 ## Run it
 
