@@ -10,6 +10,7 @@ import com.arkivanov.decompose.value.Value
 import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
+import io.github.gautamcoder4019k.sharekit.data.files.reopenLocation
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
@@ -126,4 +127,6 @@ private class PickedFile(private val file: PlatformFile) : OutgoingFile {
     )
 
     override fun open(): RawSource = file.source()
+
+    override suspend fun reopenLocation(): String? = file.reopenLocation()
 }

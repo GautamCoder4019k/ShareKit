@@ -30,7 +30,7 @@ class MediaStoreFileStore(context: Context) : IncomingFileStore {
 
             override fun commit(): String {
                 resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
-                return "Downloads/ShareKit/$name"
+                return uri.toString()
             }
 
             override fun discard() {

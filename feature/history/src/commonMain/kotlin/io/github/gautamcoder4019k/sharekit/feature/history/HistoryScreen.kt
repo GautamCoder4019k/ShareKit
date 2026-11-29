@@ -1,6 +1,8 @@
 package io.github.gautamcoder4019k.sharekit.feature.history
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +14,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SnackbarDuration
@@ -28,10 +33,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +76,7 @@ fun HistoryScreen(
 ) {
     val state by component.state.collectAsStateWithLifecycle()
     val removed by component.removed.collectAsStateWithLifecycle()
+    val choosing by component.choosing.collectAsStateWithLifecycle()
     var confirmClear by remember { mutableStateOf(false) }
 
     LaunchedEffect(removed) {
@@ -76,14 +86,42 @@ fun HistoryScreen(
         }
     }
 
+    LaunchedEffect(component) {
+        component.messages.collect { snackbar.showSnackbar(it, duration = SnackbarDuration.Short) }
+    }
+
     HistoryContent(
         state = state,
         onSettings = onSettings,
         onFilter = component::setFilter,
+        onOpen = component::open,
         onRemove = component::remove,
+        thumbnail = component::thumbnail,
         onClear = { confirmClear = true },
         contentPadding = contentPadding,
     )
+
+    choosing?.let { record ->
+        AlertDialog(
+            onDismissRequest = component::dismissChooser,
+            title = { Text("Open a file") },
+            text = {
+                LazyColumn {
+                    items(record.files) { file ->
+                        Text(
+                            file.name,
+                            style = ShareKitTheme.typography.body,
+                            color = ShareKitTheme.colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth().clickable { component.open(file) }.padding(vertical = 12.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = { ShareKitButton("Close", component::dismissChooser, style = ButtonStyle.Text) },
+        )
+    }
 
     if (confirmClear) {
         AlertDialog(
@@ -106,9 +144,11 @@ fun HistoryContent(
     state: HistoryState,
     onSettings: (() -> Unit)?,
     onFilter: (HistoryFilter) -> Unit,
+    onOpen: (TransferRecord) -> Unit,
     onRemove: (TransferRecord) -> Unit,
     onClear: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
+    thumbnail: suspend (TransferRecord) -> ImageBitmap? = { null },
 ) {
     ShareKitScaffold("History", contentPadding = contentPadding, onSettings = onSettings) { padding ->
         Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
@@ -123,14 +163,14 @@ fun HistoryContent(
             when {
                 !state.hasAny -> EmptyHistory("Nothing sent yet", "Files you send and receive show up here, so you can find them again.", bottom)
                 state.records.isEmpty() -> EmptyHistory("No ${state.filter.name.lowercase()} files", "Try another filter.", bottom)
-                else -> HistoryList(state.records, onRemove, onClear, bottom)
+                else -> HistoryList(state.records, onOpen, onRemove, onClear, thumbnail, bottom)
             }
         }
     }
 }
 
 @Composable
-private fun HistoryList(records: List<TransferRecord>, onRemove: (TransferRecord) -> Unit, onClear: () -> Unit, bottomPadding: Dp) {
+private fun HistoryList(records: List<TransferRecord>, onOpen: (TransferRecord) -> Unit, onRemove: (TransferRecord) -> Unit, onClear: () -> Unit, thumbnail: suspend (TransferRecord) -> ImageBitmap?, bottomPadding: Dp) {
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding + 16.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
@@ -142,7 +182,7 @@ private fun HistoryList(records: List<TransferRecord>, onRemove: (TransferRecord
                 GlassGroup {
                     group.forEachIndexed { index, record ->
                         if (index > 0) GroupDivider()
-                        HistoryRow(record, onLongPress = { onRemove(record) })
+                        HistoryRow(record, thumbnail, onClick = { onOpen(record) }, onLongPress = { onRemove(record) })
                     }
                 }
             }
@@ -157,17 +197,17 @@ private fun HistoryList(records: List<TransferRecord>, onRemove: (TransferRecord
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryRow(record: TransferRecord, onLongPress: () -> Unit) {
+private fun HistoryRow(record: TransferRecord, thumbnail: suspend (TransferRecord) -> ImageBitmap?, onClick: () -> Unit, onLongPress: () -> Unit) {
     val colors = ShareKitTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = "Remove from history")
+            .combinedClickable(onClick = onClick, onClickLabel = "Open", onLongClick = onLongPress, onLongClickLabel = "Remove from history")
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
-        DeviceIcon(if (record.title.startsWith("IMG")) Icons.Outlined.Image else Icons.Outlined.Description)
+        RecordIcon(record, thumbnail)
         Column(Modifier.weight(1f)) {
             Text(record.title, style = ShareKitTheme.typography.titleSmall, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -182,6 +222,29 @@ private fun HistoryRow(record: TransferRecord, onLongPress: () -> Unit) {
             StatusText(record.status)
             Text(record.time, style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
         }
+    }
+}
+
+@Composable
+private fun RecordIcon(record: TransferRecord, thumbnail: suspend (TransferRecord) -> ImageBitmap?) {
+    val kind = record.kind
+    val image by produceState<ImageBitmap?>(null, record.id) { value = thumbnail(record) }
+    val loaded = image
+    if (loaded != null) {
+        Image(
+            loaded,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)),
+        )
+    } else {
+        DeviceIcon(
+            when (kind) {
+                FileKind.Photo -> Icons.Outlined.Image
+                FileKind.Video -> Icons.Outlined.Movie
+                FileKind.Document -> Icons.Outlined.Description
+            },
+        )
     }
 }
 
@@ -217,24 +280,24 @@ private fun EmptyHistory(title: String, body: String, bottomPadding: Dp) {
 @Composable
 private fun HistoryLoadedPreview() = ScreenPreview {
     val records = SampleHistoryRepository().records.value
-    HistoryContent(HistoryState(records = records, hasAny = true), onSettings = {}, onFilter = {}, onRemove = {}, onClear = {})
+    HistoryContent(HistoryState(records = records, hasAny = true), onSettings = {}, onFilter = {}, onOpen = {}, onRemove = {}, onClear = {})
 }
 
 @Preview
 @Composable
 private fun HistoryEmptyPreview() = ScreenPreview {
-    HistoryContent(HistoryState(), onSettings = {}, onFilter = {}, onRemove = {}, onClear = {})
+    HistoryContent(HistoryState(), onSettings = {}, onFilter = {}, onOpen = {}, onRemove = {}, onClear = {})
 }
 
 @Preview
 @Composable
 private fun HistoryNoResultsPreview() = ScreenPreview {
-    HistoryContent(HistoryState(filter = HistoryFilter.Received, hasAny = true), onSettings = {}, onFilter = {}, onRemove = {}, onClear = {})
+    HistoryContent(HistoryState(filter = HistoryFilter.Received, hasAny = true), onSettings = {}, onFilter = {}, onOpen = {}, onRemove = {}, onClear = {})
 }
 
 @ScreenVariants
 @Composable
 private fun HistoryVariants() = VariantPreview {
     val records = SampleHistoryRepository().records.value
-    HistoryContent(HistoryState(records = records, hasAny = true), onSettings = {}, onFilter = {}, onRemove = {}, onClear = {})
+    HistoryContent(HistoryState(records = records, hasAny = true), onSettings = {}, onFilter = {}, onOpen = {}, onRemove = {}, onClear = {})
 }

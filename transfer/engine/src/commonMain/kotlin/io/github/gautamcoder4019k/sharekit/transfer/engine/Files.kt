@@ -10,6 +10,8 @@ interface OutgoingFile {
     val mimeType: String?
 
     fun open(): RawSource
+
+    suspend fun reopenLocation(): String? = null
 }
 
 interface IncomingFile {

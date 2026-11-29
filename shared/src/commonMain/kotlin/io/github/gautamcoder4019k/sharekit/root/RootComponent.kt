@@ -11,6 +11,8 @@ import com.arkivanov.essenty.backhandler.BackHandlerOwner
 import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
+import io.github.gautamcoder4019k.sharekit.data.files.FileOpener
+import io.github.gautamcoder4019k.sharekit.data.files.FileThumbnails
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
@@ -45,6 +47,8 @@ class DefaultRootComponent(
     private val transfers: TransferRepository,
     private val history: HistoryRepository,
     private val trust: TrustRepository,
+    private val opener: FileOpener,
+    private val thumbnails: FileThumbnails,
 ) : RootComponent,
     ComponentContext by componentContext {
 
@@ -81,6 +85,8 @@ class DefaultRootComponent(
                 transfers = transfers,
                 history = history,
                 trust = trust,
+                opener = opener,
+                thumbnails = thumbnails,
             ),
         )
     }

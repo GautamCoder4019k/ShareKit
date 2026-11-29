@@ -4,6 +4,7 @@ import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.models.DeviceType
 import io.github.gautamcoder4019k.sharekit.data.models.Direction
+import io.github.gautamcoder4019k.sharekit.data.models.SavedFile
 import io.github.gautamcoder4019k.sharekit.data.models.TransferRecord
 import io.github.gautamcoder4019k.sharekit.data.models.TransferStatus
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
@@ -105,17 +106,18 @@ class EngineTransferRepository(
 
     override suspend fun send(peerId: String, files: List<OutgoingFile>): Transfer {
         val peer = peers.value.firstOrNull { it.advertisement.deviceId == peerId } ?: throw PeerUnavailableException()
-        return engine.await().send(peer, files).also { record(it) }
+        val locations = files.map { it.reopenLocation() }
+        return engine.await().send(peer, files).also { record(it, locations) }
     }
 
-    private fun record(transfer: Transfer) {
+    private fun record(transfer: Transfer, sentFrom: List<String?> = emptyList()) {
         scope.launch {
             val done = transfer.progress.first { it.status.isFinished }
-            if (done.files.isNotEmpty()) history.add(done.toRecord())
+            if (done.files.isNotEmpty()) history.add(done.toRecord(sentFrom))
         }
     }
 
-    private fun TransferProgress.toRecord(): TransferRecord {
+    private fun TransferProgress.toRecord(sentFrom: List<String?>): TransferRecord {
         val first = files.first().name
         val title = if (files.size == 1) first else "$first and ${files.size - 1} more"
         return TransferRecord(
@@ -130,6 +132,7 @@ class EngineTransferRepository(
                 is io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus.Declined -> TransferStatus.Declined
                 else -> if (bytesDone > 0) TransferStatus.Partial else TransferStatus.Stopped
             },
+            files = files.mapNotNull { entry -> (savedTo[entry.id] ?: sentFrom.getOrNull(entry.id))?.let { SavedFile(entry.name, it) } },
         )
     }
 }

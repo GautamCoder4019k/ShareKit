@@ -12,6 +12,8 @@ import com.arkivanov.essenty.backhandler.BackCallback
 import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
+import io.github.gautamcoder4019k.sharekit.data.files.FileOpener
+import io.github.gautamcoder4019k.sharekit.data.files.FileThumbnails
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
@@ -44,6 +46,8 @@ class MainComponent(
     private val transfers: TransferRepository,
     private val history: HistoryRepository,
     private val trust: TrustRepository,
+    private val opener: FileOpener,
+    private val thumbnails: FileThumbnails,
 ) : ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Page>()
@@ -78,7 +82,7 @@ class MainComponent(
         is Page.Section -> when (page.tab) {
             Tab.Send -> Child.Send(SendComponent(context, transfers, settings, onChangeVisibility = { selectTab(Tab.Receive) }))
             Tab.Receive -> Child.Receive(ReceiveComponent(context, settings, transfers))
-            Tab.History -> Child.History(HistoryComponent(context, history))
+            Tab.History -> Child.History(HistoryComponent(context, history, opener, thumbnails))
         }
 
         Page.Settings -> Child.Settings(

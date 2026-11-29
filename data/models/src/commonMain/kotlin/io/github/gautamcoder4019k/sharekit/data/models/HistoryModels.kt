@@ -15,6 +15,9 @@ enum class Direction { Sent, Received }
 enum class TransferStatus { Done, Partial, Stopped, Declined }
 
 @Serializable
+data class SavedFile(val name: String, val location: String)
+
+@Serializable
 data class TransferRecord(
     val id: String,
     val title: String,
@@ -23,6 +26,7 @@ data class TransferRecord(
     val sizeBytes: Long,
     val timestamp: Long,
     val status: TransferStatus,
+    val files: List<SavedFile> = emptyList(),
 ) {
     private val local get() = timestamp.toLocalDateTime()
 
