@@ -21,12 +21,18 @@ private val json = Json {
 }
 
 /** One value stored as JSON in [directory]/[name]. Writes go to a temp file first, so a crash never leaves half a file. */
-internal class JsonFile<T>(private val directory: Path, name: String, private val serializer: KSerializer<T>) {
+internal class JsonFile<T>(
+    private val directory: Path,
+    name: String,
+    private val serializer: KSerializer<T>,
+    private val backedUp: Boolean = true,
+) {
     private val file = Path(directory, name)
     private val temp = Path(directory, "$name.tmp")
 
     fun read(): T? = runCatching {
         if (!SystemFileSystem.exists(file)) return null
+        if (!backedUp) excludeFromBackup(file)
         SystemFileSystem.source(file).buffered().use { json.decodeFromString(serializer, it.readString()) }
     }.getOrNull()
 
@@ -34,6 +40,7 @@ internal class JsonFile<T>(private val directory: Path, name: String, private va
         SystemFileSystem.createDirectories(directory)
         SystemFileSystem.sink(temp).buffered().use { it.writeString(json.encodeToString(serializer, value)) }
         SystemFileSystem.atomicMove(temp, file)
+        if (!backedUp) excludeFromBackup(file)
     }
 
     /** Saves every later value of [state]. StateFlow skips values that arrive while a write runs, so the newest one is written next. */

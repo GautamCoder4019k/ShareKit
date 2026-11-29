@@ -25,7 +25,7 @@ interface TrustRepository : TrustStore {
 
 @Single(binds = [TrustRepository::class])
 class StoredTrustRepository(platform: TransferPlatform) : TrustRepository {
-    private val file = JsonFile(platform.dataDirectory, "trusted-devices.json", ListSerializer(TrustedDevice.serializer()))
+    private val file = JsonFile(platform.dataDirectory, "trusted-devices.json", ListSerializer(TrustedDevice.serializer()), backedUp = false)
 
     override val devices: StateFlow<List<TrustedDevice>>
         field = MutableStateFlow(file.read().orEmpty())

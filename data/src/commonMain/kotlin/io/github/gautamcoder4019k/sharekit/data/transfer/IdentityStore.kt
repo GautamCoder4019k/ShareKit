@@ -1,5 +1,6 @@
 package io.github.gautamcoder4019k.sharekit.data.transfer
 
+import io.github.gautamcoder4019k.sharekit.data.storage.excludeFromBackup
 import io.github.gautamcoder4019k.sharekit.transfer.crypto.IdentityKeyPair
 import kotlinx.io.Buffer
 import kotlinx.io.buffered
@@ -17,7 +18,7 @@ internal object IdentityStore {
         SystemFileSystem.createDirectories(directory)
         val file = Path(directory, FILE_NAME)
         if (SystemFileSystem.exists(file)) {
-            runCatching { return read(file) }
+            runCatching { return read(file).also { excludeFromBackup(file) } }
         }
         val created = StoredIdentity(
             deviceId = Random.nextBytes(8).joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') },
@@ -43,5 +44,6 @@ internal object IdentityStore {
         val temp = Path(directory, "$FILE_NAME.tmp")
         SystemFileSystem.sink(temp).use { sink -> sink.write(buffer, buffer.size) }
         SystemFileSystem.atomicMove(temp, file)
+        excludeFromBackup(file)
     }
 }

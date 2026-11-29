@@ -33,7 +33,7 @@ Settings, history and the trust list are saved as small JSON files next to `iden
 - [x] Device list marks remembered devices as Trusted (by device ID; the key is checked in the handshake).
 - [x] Settings: a Trusted devices list with remove.
 - [x] Engine tests for trusted, new and changed keys and for Contacts mode; file store tests.
-- [ ] Check on two phones that the second transfer skips the code.
+- [x] Check on two phones that the second transfer skips the code.
 
 Later in this area:
 
@@ -58,7 +58,7 @@ Libraries: qrose 1.3.1 (QR generation), EasyQRScan 0.7.2 (QR scanning).
 
 - [x] Android sends files named `photopicker-….jpg`. Now `IMG_/VID_<date taken>`; the photo picker never reveals real names.
 - [x] The iPhone appears as just "iPhone". Now its model, e.g. "iPhone 13".
-- [ ] The History icon is guessed from the file name.
+- [x] The History icon is guessed from the file name. Now picked by file type, with thumbnails for photos and videos.
 - [x] Desktop always calls itself a laptop. Now a laptop only when it has a battery.
 - [ ] The Mac app needs `brew install libsodium`; the library isn't bundled.
 - [ ] Android 17's local‑network permission isn't handled.
