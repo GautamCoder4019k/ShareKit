@@ -14,7 +14,7 @@ class DesktopTransferPlatform : TransferPlatform {
 
     override val discovery: ServiceDiscovery by lazy { JmDnsDiscovery() }
 
-    override val deviceType: String = "laptop"
+    override val deviceType: String by lazy { if (runCatching(::hasBattery).getOrDefault(true)) "laptop" else "desktop" }
 
     override val defaultDeviceName: String
         get() = listOf(::macComputerName, { System.getenv("COMPUTERNAME") }, ::hostLabel)
@@ -34,6 +34,20 @@ private fun macComputerName(): String? {
     val process = ProcessBuilder("scutil", "--get", "ComputerName").redirectErrorStream(true).start()
     val name = process.inputStream.bufferedReader().readText()
     return name.takeIf { process.waitFor() == 0 }
+}
+
+private fun hasBattery(): Boolean {
+    val os = System.getProperty("os.name").orEmpty().lowercase()
+    return when {
+        os.startsWith("mac") -> run("pmset", "-g", "batt").contains("InternalBattery")
+        os.startsWith("windows") -> run("powershell", "-NoProfile", "-Command", "(Get-CimInstance Win32_Battery | Measure-Object).Count").trim().toIntOrNull()?.let { it > 0 } ?: true
+        else -> java.io.File("/sys/class/power_supply").listFiles().orEmpty().any { it.name.startsWith("BAT") }
+    }
+}
+
+private fun run(vararg command: String): String {
+    val process = ProcessBuilder(*command).redirectErrorStream(true).start()
+    return process.inputStream.bufferedReader().readText().also { process.waitFor() }
 }
 
 private fun hostLabel(): String = InetAddress.getLocalHost().hostName.substringBefore('.')

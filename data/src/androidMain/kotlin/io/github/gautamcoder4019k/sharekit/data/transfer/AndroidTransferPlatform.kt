@@ -16,6 +16,10 @@ import org.koin.core.annotation.Single
 @Single(binds = [TransferPlatform::class])
 class AndroidTransferPlatform(private val context: Context) : TransferPlatform {
 
+    init {
+        appContext = context.applicationContext
+    }
+
     override val discovery: ServiceDiscovery by lazy { NsdDiscovery(context) }
 
     override val offlineTransports: List<Transport> by lazy {
@@ -26,7 +30,7 @@ class AndroidTransferPlatform(private val context: Context) : TransferPlatform {
         get() = if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet" else "phone"
 
     override val defaultDeviceName: String
-        get() = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: Build.MODEL
+        get() = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)?.takeIf { it.isNotBlank() } ?: "${Build.BRAND.replaceFirstChar { it.uppercase() }} ${Build.MODEL}"
 
     override val dataDirectory: Path
         get() = Path(context.filesDir.absolutePath)

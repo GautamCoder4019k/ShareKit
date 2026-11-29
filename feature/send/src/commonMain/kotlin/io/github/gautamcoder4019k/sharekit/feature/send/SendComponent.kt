@@ -13,10 +13,10 @@ import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
+import io.github.gautamcoder4019k.sharekit.data.transfer.shareName
 import io.github.gautamcoder4019k.sharekit.transfer.engine.OutgoingFile
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.mimeType
-import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.size
 import io.github.vinceglb.filekit.source
@@ -109,7 +109,7 @@ class SendComponent(
 }
 
 private class PickedFile(private val file: PlatformFile) : OutgoingFile {
-    override val name: String = file.name
+    override val name: String = file.shareName()
     override val size: Long = file.size()
     override val mimeType: String? = file.mimeType()?.toString()
     val key: String = file.path

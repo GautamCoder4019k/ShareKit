@@ -56,9 +56,9 @@ Libraries: qrose 1.3.1 (QR generation), EasyQRScan 0.7.2 (QR scanning).
 
 ## Other gaps
 
-- [ ] Android sends files named `photopicker-….jpg`.
-- [ ] The iPhone appears as just "iPhone".
+- [x] Android sends files named `photopicker-….jpg`. Now `IMG_/VID_<date taken>`; the photo picker never reveals real names.
+- [x] The iPhone appears as just "iPhone". Now its model, e.g. "iPhone 13".
 - [ ] The History icon is guessed from the file name.
-- [ ] Desktop always calls itself a laptop.
+- [x] Desktop always calls itself a laptop. Now a laptop only when it has a battery.
 - [ ] The Mac app needs `brew install libsodium`; the library isn't bundled.
 - [ ] Android 17's local‑network permission isn't handled.
