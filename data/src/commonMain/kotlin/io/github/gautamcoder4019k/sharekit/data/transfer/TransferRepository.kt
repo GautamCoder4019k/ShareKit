@@ -4,6 +4,7 @@ import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
 import io.github.gautamcoder4019k.sharekit.data.models.DeviceType
 import io.github.gautamcoder4019k.sharekit.data.models.Direction
+import io.github.gautamcoder4019k.sharekit.data.models.NetworkInvite
 import io.github.gautamcoder4019k.sharekit.data.models.SavedFile
 import io.github.gautamcoder4019k.sharekit.data.models.TransferRecord
 import io.github.gautamcoder4019k.sharekit.data.models.TransferStatus
@@ -48,6 +49,9 @@ class PeerUnavailableException : Exception("That device is no longer nearby")
 interface TransferRepository {
     val receivedFolderLabel: String
 
+    /** The network others can join to reach this device while it is receiving, if it hosts one. */
+    val networkInvite: Flow<NetworkInvite?>
+
     fun nearby(): Flow<List<NearbyPeer>>
 
     fun incoming(): Flow<IncomingRequest>
@@ -87,6 +91,8 @@ class EngineTransferRepository(
     }
 
     override val receivedFolderLabel: String get() = platform.receivedFolderLabel
+
+    override val networkInvite: Flow<NetworkInvite?> get() = platform.networkInvite
 
     override fun nearby(): Flow<List<NearbyPeer>> = flow { emitAll(engine.await().nearby()) }
         .onEach { peers.value = it }

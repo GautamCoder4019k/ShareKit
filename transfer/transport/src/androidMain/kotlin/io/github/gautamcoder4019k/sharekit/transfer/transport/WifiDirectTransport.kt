@@ -18,6 +18,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -65,6 +66,10 @@ class WifiDirectTransport(private val context: Context) : Transport {
     private val lan = LanTransport(GroupAdvertiser())
     private var hostedGroup: WifiDirectGroup? = null
     private var localService: WifiP2pDnsSdServiceInfo? = null
+
+    /** The group this device is hosting, with the port it accepts transfers on; null when not hosting. */
+    val hosted: StateFlow<WifiDirectGroup?>
+        field = MutableStateFlow<WifiDirectGroup?>(null)
 
     private fun ready(): Pair<WifiP2pManager, WifiP2pManager.Channel> {
         if (!WifiDirectPermissions.isSupported(context)) throw UnsupportedOperationException("Wi-Fi Direct is not available")
@@ -197,7 +202,9 @@ class WifiDirectTransport(private val context: Context) : Transport {
                 action { manager.addLocalService(channel, service, it) }
             }
             localService = service
+            hosted.value = group.copy(port = port)
             return Registration {
+                hosted.value = null
                 calls.withLock { runCatching { action { manager.removeLocalService(channel, service, it) } } }
                 localService = null
             }

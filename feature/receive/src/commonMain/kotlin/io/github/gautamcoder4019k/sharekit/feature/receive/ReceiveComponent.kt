@@ -1,11 +1,13 @@
 package io.github.gautamcoder4019k.sharekit.feature.receive
 
 import com.arkivanov.decompose.ComponentContext
+import com.arkivanov.essenty.lifecycle.doOnDestroy
 import com.arkivanov.essenty.lifecycle.doOnPause
 import com.arkivanov.essenty.lifecycle.doOnResume
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.models.AppSettings
+import io.github.gautamcoder4019k.sharekit.data.models.NetworkInvite
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
@@ -16,12 +18,20 @@ import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus
 import io.github.gautamcoder4019k.sharekit.transfer.protocol.FileEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+
+/** Keeps the Wi‑Fi Direct group, and its name and password, through short pauses such as a system popup. */
+private val STOP_DELAY = 20.seconds
 
 data class ReceiveRequest(val peerName: String, val shortCode: String, val trust: PeerTrust, val files: List<FileEntry>)
 
@@ -54,6 +64,10 @@ class ReceiveComponent(
     val active: StateFlow<TransferProgress?>
         field = MutableStateFlow<TransferProgress?>(null)
 
+    val invite: StateFlow<NetworkInvite?> = transfers.networkInvite.safeCatch().stateIn(scope, SharingStarted.Eagerly, null)
+
+    private var stopping: Job? = null
+
     init {
         transfers.incoming()
             .onEach { incoming ->
@@ -73,6 +87,7 @@ class ReceiveComponent(
             .launchIn(scope)
 
         lifecycle.doOnResume {
+            stopping?.cancel()
             listening.value = Listening.Starting
             scope.launch {
                 runCatching { transfers.startReceiving() }
@@ -80,7 +95,16 @@ class ReceiveComponent(
                     .onFailure { listening.value = Listening.Failed(it.message ?: "Couldn't start receiving") }
             }
         }
-        lifecycle.doOnPause { background.launch { runCatching { transfers.stopReceiving() } } }
+        lifecycle.doOnPause {
+            stopping = background.launch {
+                delay(STOP_DELAY)
+                runCatching { transfers.stopReceiving() }
+            }
+        }
+        lifecycle.doOnDestroy {
+            stopping?.cancel()
+            background.launch { runCatching { transfers.stopReceiving() } }
+        }
     }
 
     fun setVisibility(visibility: Visibility) = settings.update { it.copy(visibility = visibility) }

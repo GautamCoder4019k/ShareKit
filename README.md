@@ -9,6 +9,7 @@ Pick photos or files, choose a nearby device, compare a 6‑digit code on both s
 - **Send and receive across platforms**: Android ⇄ iPhone ⇄ desktop, in any direction.
 - **Zero setup discovery**: devices announce themselves with mDNS/DNS‑SD (Bonjour) and appear automatically in the device list.
 - **No shared network needed between Android phones**: the receiving phone hosts its own Wi‑Fi Direct group and advertises it over Wi‑Fi Direct service discovery; the sender joins it and transfers at full Wi‑Fi speed (≈25 MB/s measured phone to phone).
+- **iPhones and computers without a shared network too**: while receiving, the Android phone shows a standard Wi‑Fi QR code for its group. The iPhone camera joins it in one tap (a computer joins from its Wi‑Fi menu with the password shown), and ShareKit finds the phone as on any network.
 - **End‑to‑end encryption**: every session uses fresh X25519 keys and XChaCha20‑Poly1305; each device has a long‑term Ed25519 identity.
 - **Verification code**: both screens show the same 6‑digit code derived from the handshake, so you can tell you're connected to the right device.
 - **Trusted devices**: after you compare the code once, a device is remembered by its identity key and skips the code next time. If its key changes, ShareKit warns you, and the sender stops before offering any files. With "Who can send to you" set to Contacts, only trusted devices can send.
@@ -108,9 +109,10 @@ These cover the crypto primitives (including tamper detection), message encoding
 
 ## Roadmap
 
-Android phones already connect without a shared network over Wi‑Fi Direct. iPhones and computers still need a shared network. Next:
+Android phones connect without a shared network over Wi‑Fi Direct, and iPhones and computers join an Android phone's group from its QR code. Next:
 
-- iPhone and Mac without a shared network: join an Android phone's Wi‑Fi Direct group with a QR code; Multipeer Connectivity between Apple devices
+- Multipeer Connectivity between Apple devices, so iPhone and Mac connect without an Android phone or router
+- An in‑app QR scanner that joins the network by itself (needs Apple's Hotspot Configuration capability, which free developer accounts don't have)
 - Wi‑Fi Aware on phones that support it, and Bluetooth LE discovery
 - Resuming interrupted transfers
 - Storing identity keys in Android Keystore / Apple Keychain

@@ -4,12 +4,16 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
+import io.github.gautamcoder4019k.sharekit.data.models.NetworkInvite
 import io.github.gautamcoder4019k.sharekit.transfer.engine.IncomingFileStore
 import io.github.gautamcoder4019k.sharekit.transfer.transport.NsdDiscovery
 import io.github.gautamcoder4019k.sharekit.transfer.transport.ServiceDiscovery
 import io.github.gautamcoder4019k.sharekit.transfer.transport.Transport
 import io.github.gautamcoder4019k.sharekit.transfer.transport.WifiDirectPermissions
 import io.github.gautamcoder4019k.sharekit.transfer.transport.WifiDirectTransport
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.io.files.Path
 import org.koin.core.annotation.Single
 
@@ -22,9 +26,14 @@ class AndroidTransferPlatform(private val context: Context) : TransferPlatform {
 
     override val discovery: ServiceDiscovery by lazy { NsdDiscovery(context) }
 
-    override val offlineTransports: List<Transport> by lazy {
-        if (WifiDirectPermissions.isSupported(context)) listOf(WifiDirectTransport(context)) else emptyList()
+    private val wifiDirect: WifiDirectTransport? by lazy {
+        if (WifiDirectPermissions.isSupported(context)) WifiDirectTransport(context) else null
     }
+
+    override val offlineTransports: List<Transport> get() = listOfNotNull(wifiDirect)
+
+    override val networkInvite: Flow<NetworkInvite?>
+        get() = wifiDirect?.hosted?.map { group -> group?.let { NetworkInvite(it.networkName, it.passphrase) } } ?: flowOf(null)
 
     override val deviceType: String
         get() = if (context.resources.configuration.smallestScreenWidthDp >= 600) "tablet" else "phone"

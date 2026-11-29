@@ -41,10 +41,15 @@ Later in this area:
 
 ## Milestone 4: iPhone and Mac with no shared network
 
-Libraries: qrose 1.3.1 (QR generation), EasyQRScan 0.7.2 (QR scanning).
+While receiving, an Android phone shows a standard Wi‑Fi QR code for its Wi‑Fi Direct group (qrose 1.3.1), with the network name and password written underneath. The iPhone Camera app joins the network from the QR code; a Mac joins from its Wi‑Fi menu. ShareKit then finds the Android phone over Bonjour as on any shared network.
 
-- [ ] An iPhone or Mac joins an Android phone's Wi‑Fi Direct group by scanning a QR code with the group's name, password and port.
+- [x] Receive shows the group's Wi‑Fi QR code and password, only while a group is up.
+- [x] Receive keeps the group through pauses of up to 20 seconds, so the QR code stays valid.
+- [x] iPhone ↔ Android over the QR‑joined network: about 12.5 MB/s iPhone → Poco and 6.5 MB/s back for 50 MB.
+- [ ] Mac → Android over the joined network.
 - [ ] Multipeer Connectivity for iPhone ↔ Mac.
+
+Not possible on a free Apple developer account: joining Wi‑Fi from inside the app needs the Hotspot Configuration capability, which personal teams can't use. An in‑app scanner that joins by itself, and a one‑time pass in the QR code for Contacts mode, wait for a paid account.
 
 ## Milestone 5: polish
 

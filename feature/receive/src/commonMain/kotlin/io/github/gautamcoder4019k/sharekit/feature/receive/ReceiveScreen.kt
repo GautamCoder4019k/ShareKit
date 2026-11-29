@@ -1,6 +1,6 @@
 package io.github.gautamcoder4019k.sharekit.feature.receive
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,9 +33,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import io.github.gautamcoder4019k.sharekit.core.formatBytes
 import io.github.gautamcoder4019k.sharekit.core.pluralize
 import io.github.gautamcoder4019k.sharekit.data.models.AppSettings
+import io.github.gautamcoder4019k.sharekit.data.models.NetworkInvite
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.transfer.engine.PeerTrust
 import io.github.gautamcoder4019k.sharekit.transfer.engine.TransferDirection
@@ -63,8 +65,10 @@ fun ReceiveScreen(component: ReceiveComponent, onSettings: (() -> Unit)?, conten
     val listening by component.listening.collectAsStateWithLifecycle()
     val request by component.request.collectAsStateWithLifecycle()
     val active by component.active.collectAsStateWithLifecycle()
+    val invite by component.invite.collectAsStateWithLifecycle()
     ReceiveContent(
         settings = settings,
+        invite = invite,
         listening = listening,
         active = active,
         savedFolder = component.savedFolder,
@@ -158,6 +162,7 @@ fun ReceiveContent(
     active: TransferProgress? = null,
     savedFolder: String = "Downloads/ShareKit",
     onDismissResult: () -> Unit = {},
+    invite: NetworkInvite? = null,
 ) {
     val colors = ShareKitTheme.colors
 
@@ -204,67 +209,53 @@ fun ReceiveContent(
                     )
                 }
                 if (settings.knockToConnect) KnockHint("Tap phones together to receive", "Both phones need ShareKit open")
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.large).padding(20.dp),
-                ) {
-                    QrPlaceholder(seed = settings.deviceName.hashCode(), label = "QR code to send files to ${settings.deviceName}")
-                    Text("Or scan to send", style = ShareKitTheme.typography.titleSmall, color = colors.onSurface)
-                    Text(
-                        "Scan it with ShareKit on the other device to connect.",
-                        style = ShareKitTheme.typography.caption,
-                        color = colors.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = 260.dp),
-                    )
-                }
+                invite?.let { JoinCard(it, settings.deviceName) }
             }
         }
     }
 }
 
 @Composable
-private fun QrPlaceholder(seed: Int, label: String) {
-    val modules = 25
-    val cells = remember(seed) {
-        val random = Random(seed)
-        List(modules * modules) { random.nextFloat() < 0.48f }
-    }
-    Canvas(
-        Modifier
-            .fillMaxWidth(0.62f)
-            .widthIn(max = 260.dp)
-            .aspectRatio(1f)
-            .clip(ShareKitTheme.shapes.medium)
-            .background(Color.White)
-            .padding(14.dp)
-            .semantics { contentDescription = label },
+private fun JoinCard(invite: NetworkInvite, deviceName: String) {
+    val colors = ShareKitTheme.colors
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.large).padding(20.dp),
     ) {
-        val cell = size.width / modules
-        fun finder(col: Int, row: Int) {
-            drawRect(Color.Black, Offset(col * cell, row * cell), Size(7 * cell, 7 * cell))
-            drawRect(Color.White, Offset((col + 1) * cell, (row + 1) * cell), Size(5 * cell, 5 * cell))
-            drawRect(Color.Black, Offset((col + 2) * cell, (row + 2) * cell), Size(3 * cell, 3 * cell))
-        }
-        for (row in 0 until modules) {
-            for (col in 0 until modules) {
-                val inFinder = (col < 8 && row < 8) || (col >= modules - 8 && row < 8) || (col < 8 && row >= modules - 8)
-                if (!inFinder && cells[row * modules + col]) {
-                    drawRect(Color.Black, Offset(col * cell, row * cell), Size(cell, cell))
-                }
-            }
-        }
-        finder(0, 0)
-        finder(modules - 7, 0)
-        finder(0, modules - 7)
+        Text("No shared Wi‑Fi?", style = ShareKitTheme.typography.titleSmall, color = colors.onSurface)
+        Image(
+            painter = rememberQrCodePainter(invite.qrText),
+            contentDescription = "QR code to join $deviceName's network",
+            modifier = Modifier
+                .fillMaxWidth(0.62f)
+                .widthIn(max = 260.dp)
+                .aspectRatio(1f)
+                .clip(ShareKitTheme.shapes.medium)
+                .background(Color.White)
+                .padding(14.dp),
+        )
+        Text(
+            "Scan with an iPhone camera to join $deviceName's network, then open ShareKit and send.",
+            style = ShareKitTheme.typography.caption,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 280.dp),
+        )
+        Text(
+            "On a computer, join Wi‑Fi “${invite.networkName}” with password ${invite.passphrase}",
+            style = ShareKitTheme.typography.caption,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 280.dp),
+        )
     }
 }
 
 @Preview
 @Composable
 private fun ReceiveContactsPreview() = ScreenPreview {
-    ReceiveContent(AppSettings(deviceName = "Gautam's Pixel 9"), onSetVisibility = {}, onSettings = {})
+    ReceiveContent(AppSettings(deviceName = "Gautam's Pixel 9"), onSetVisibility = {}, onSettings = {}, invite = NetworkInvite("DIRECT-iP-ShareKit", "zNjYXjXGL5Bhfksm"))
 }
 
 @Preview
