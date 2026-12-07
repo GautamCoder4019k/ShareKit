@@ -108,7 +108,7 @@ private fun Copy(centered: Boolean, onGetStarted: () -> Unit, modifier: Modifier
                 textAlign = align,
             )
             Text(
-                "Phones, tablets and computers. No Wi-Fi or internet needed.",
+                "Phones, tablets and computers. No router or internet needed with an Android phone nearby.",
                 style = ShareKitTheme.typography.body,
                 color = ShareKitTheme.colors.onSurfaceVariant,
                 textAlign = align,

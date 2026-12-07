@@ -15,8 +15,23 @@ Pick photos or files, choose a nearby device, compare a 6‑digit code on both s
 - **Trusted devices**: after you compare the code once, a device is remembered by its identity key and skips the code next time. If its key changes, ShareKit warns you, and the sender stops before offering any files. With "Who can send to you" set to Contacts, only trusted devices can send.
 - **Accept before anything is saved**: the receiver sees who is sending what and accepts or declines.
 - **Integrity checked**: every file is hashed with BLAKE2b while streaming; a damaged file is discarded instead of saved.
-- **Live progress and history**: progress on both sides, and a history of finished transfers that is kept between launches.
+- **Share text too**: type or paste a link, address or note; the other device shows it with a Copy button and never saves it as a file.
+- **Live progress and history**: progress on both sides, and a history of finished transfers that is kept between launches, with thumbnails for photos and videos; tap an entry to open the file.
+- **Device names and settings**: rename the device from Settings; the new name reaches nearby devices straight away.
 - **Adaptive UI**: one Compose Multiplatform UI with light/dark themes that adapts from phones to desktop windows.
+- **Knock to connect (preview)**: an opt-in setting that detects two phones' top edges being tapped together, using a jolt along the phone's long axis. Connecting by tap isn't built yet, and iPhones only give apps about 100 accelerometer readings a second, too few to catch most knocks.
+
+## Screenshots
+
+Recorded on a Redmi Note 10 Pro (sender, light theme) and a POCO F4 (receiver, dark theme).
+
+| Sending | Receiving | Second time: trusted |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/send-code.png" width="220" alt="Sender showing the 6-digit verification code"> | <img src="docs/screenshots/receive-code.png" width="220" alt="Receiver asking to accept, with the same code"> | <img src="docs/screenshots/receive-trusted.png" width="220" alt="Receiver showing Trusted device instead of a code"> |
+| **Device list** | **Text with Copy** | **No shared Wi‑Fi? Scan to join** |
+| <img src="docs/screenshots/device-picker.png" width="220" alt="Device list marking the POCO F4 as trusted"> | <img src="docs/screenshots/text.png" width="220" alt="Received text shown with a Copy button"> | <img src="docs/screenshots/receive-qr.png" width="220" alt="Wi-Fi QR code for the phone's Wi-Fi Direct network"> |
+| **History** | **Settings** | |
+| <img src="docs/screenshots/history.png" width="220" alt="History with thumbnails"> | <img src="docs/screenshots/settings.png" width="220" alt="Settings with rename, trusted devices and knock preview"> | |
 
 ## Architecture
 
@@ -54,6 +69,9 @@ Compose Multiplatform, Decompose, Koin (with compiler plugin), Ktor network sock
 - Android Studio (latest stable) or IntelliJ IDEA with the Kotlin Multiplatform plugin
 - For iOS: a Mac with Xcode 27, and an iOS 18.2+ device or simulator
 - No native setup on any desktop OS: the libsodium bindings ship libsodium for macOS (Intel and Apple silicon), Windows and Linux
+- Android SDK: Android Studio sets it up; for the command line, set `ANDROID_HOME` or add `sdk.dir` to `local.properties`
+
+No API keys, accounts, servers or other services are needed: devices talk to each other directly, and everything runs from a fresh clone.
 
 ## Run it
 
