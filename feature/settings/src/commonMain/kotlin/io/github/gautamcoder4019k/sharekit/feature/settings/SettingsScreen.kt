@@ -25,9 +25,11 @@ import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -50,10 +52,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.gautamcoder4019k.sharekit.data.models.AppSettings
 import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
+import io.github.gautamcoder4019k.sharekit.ui.components.ButtonStyle
 import io.github.gautamcoder4019k.sharekit.ui.components.Chevron
 import io.github.gautamcoder4019k.sharekit.ui.components.GlassGroup
 import io.github.gautamcoder4019k.sharekit.ui.components.GroupDivider
 import io.github.gautamcoder4019k.sharekit.ui.components.ListRow
+import io.github.gautamcoder4019k.sharekit.ui.components.ShareKitButton
 import io.github.gautamcoder4019k.sharekit.ui.components.ShareKitScaffold
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenPreview
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.preview.ScreenVariants
@@ -72,7 +76,9 @@ fun SettingsScreen(component: SettingsComponent, showBack: Boolean, contentPaddi
         onBack = if (showBack) component.onBack else null,
         onAppearance = component::setAppearance,
         onKnockToConnect = component::setKnockToConnect,
-        onEncryption = component::setEncryption,
+        onRename = component::rename,
+        onToggleVisibility = component::toggleVisibility,
+        savedFolder = component.savedFolder,
         contentPadding = contentPadding,
     )
 }
@@ -85,31 +91,72 @@ fun SettingsContent(
     onBack: (() -> Unit)?,
     onAppearance: (Appearance) -> Unit,
     onKnockToConnect: (Boolean) -> Unit,
-    onEncryption: (Boolean) -> Unit,
+    onRename: (String) -> Unit,
+    onToggleVisibility: () -> Unit,
+    savedFolder: String,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
+    var renaming by remember { mutableStateOf(false) }
+    if (renaming) {
+        RenameDialog(settings.deviceName, onSave = {
+            onRename(it)
+            renaming = false
+        }, onDismiss = { renaming = false })
+    }
     SettingsScaffold("Settings", onBack, contentPadding) {
         GlassGroup {
-            ValueRow(Icons.Outlined.Smartphone, "Device name", settings.deviceName)
+            ValueRow(Icons.Outlined.Smartphone, "Device name", settings.deviceName, onClick = { renaming = true })
             GroupDivider()
-            ValueRow(Icons.Outlined.Group, "Who can send to you", if (settings.visibility == Visibility.Everyone) "Everyone" else "Contacts")
+            ValueRow(
+                Icons.Outlined.Group,
+                "Who can send to you",
+                if (settings.visibility == Visibility.Everyone) "Everyone for 10 min" else "Contacts",
+                onClick = onToggleVisibility,
+                indicator = Icons.Outlined.UnfoldMore,
+            )
             GroupDivider()
-            ValueRow(Icons.Outlined.Folder, "Save files to", "Photos & Files")
+            ValueRow(Icons.Outlined.Folder, "Save files to", savedFolder, indicator = null, showIndicator = false)
         }
         GlassGroup {
             AppearanceRow(selected = settings.appearance, onSelect = onAppearance)
             GroupDivider()
-            SwitchRow(Icons.Outlined.Vibration, "Knock to connect", "Tap phones together to pair", settings.knockToConnect, onKnockToConnect)
+            SwitchRow(
+                Icons.Outlined.Vibration,
+                "Knock to connect",
+                "Tap top edges together. Connecting comes later.",
+                settings.knockToConnect,
+                onKnockToConnect,
+                tag = "Preview",
+            )
         }
         GlassGroup {
-            SwitchRow(Icons.Outlined.Lock, "Encrypt transfers", "Keeps files private on the way", settings.encryptTransfers, onEncryption)
+            ValueRow(Icons.Outlined.Lock, "Encryption", "Always end‑to‑end", showIndicator = false)
             GroupDivider()
             ValueRow(Icons.Outlined.VerifiedUser, "Trusted devices", trustedCount.toString(), onClick = onTrustedDevices)
         }
         GlassGroup {
-            ValueRow(Icons.Outlined.Info, "About ShareKit", "Version 1.0")
+            ValueRow(Icons.Outlined.Info, "ShareKit", "Version 1.0", showIndicator = false)
         }
     }
+}
+
+@Composable
+private fun RenameDialog(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Device name") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(MAX_NAME_LENGTH) },
+                singleLine = true,
+                supportingText = { Text("Nearby devices see this name.") },
+            )
+        },
+        confirmButton = { ShareKitButton("Save", { onSave(name) }, enabled = name.isNotBlank()) },
+        dismissButton = { ShareKitButton("Cancel", onDismiss, style = ButtonStyle.Text) },
+    )
 }
 
 @Composable
@@ -198,6 +245,7 @@ private fun ValueRow(
     value: String,
     onClick: (() -> Unit)? = null,
     indicator: ImageVector? = null,
+    showIndicator: Boolean = true,
 ) {
     val stacked = LocalDensity.current.fontScale >= 1.3f
     ListRow(
@@ -208,18 +256,18 @@ private fun ValueRow(
             if (!stacked) {
                 Text(value, style = ShareKitTheme.typography.bodySmall, color = ShareKitTheme.colors.onSurfaceVariant, maxLines = 1)
             }
-            if (indicator != null) {
-                Icon(indicator, contentDescription = null, tint = ShareKitTheme.colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
-            } else {
-                Chevron()
+            when {
+                !showIndicator -> Unit
+                indicator != null -> Icon(indicator, contentDescription = null, tint = ShareKitTheme.colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                else -> Chevron()
             }
         },
-        onClick = onClick ?: {},
+        onClick = onClick,
     )
 }
 
 @Composable
-private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit, tag: String? = null) {
     val colors = ShareKitTheme.colors
     ListRow(
         title = title,
@@ -227,6 +275,18 @@ private fun SwitchRow(icon: ImageVector, title: String, subtitle: String, checke
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
         leading = { SettingIcon(icon) },
         trailing = {
+            if (tag != null) {
+                Text(
+                    tag,
+                    style = ShareKitTheme.typography.caption,
+                    color = colors.primary,
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .clip(ShareKitTheme.shapes.small)
+                        .background(colors.primary.copy(alpha = 0.14f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
             Switch(
                 checked = checked,
                 onCheckedChange = null,
@@ -264,7 +324,9 @@ private fun SettingsPreview() = ScreenPreview {
         onBack = {},
         onAppearance = {},
         onKnockToConnect = {},
-        onEncryption = {},
+        onRename = {},
+        onToggleVisibility = {},
+        savedFolder = "Downloads/ShareKit",
     )
 }
 
@@ -278,6 +340,8 @@ private fun SettingsVariants() = VariantPreview {
         onBack = {},
         onAppearance = {},
         onKnockToConnect = {},
-        onEncryption = {},
+        onRename = {},
+        onToggleVisibility = {},
+        savedFolder = "Downloads/ShareKit",
     )
 }

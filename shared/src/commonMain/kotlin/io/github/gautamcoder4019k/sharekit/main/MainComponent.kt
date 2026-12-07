@@ -15,6 +15,7 @@ import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.files.FileOpener
 import io.github.gautamcoder4019k.sharekit.data.files.FileThumbnails
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
+import io.github.gautamcoder4019k.sharekit.data.knock.KnockDetector
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.data.trust.TrustRepository
@@ -48,6 +49,7 @@ class MainComponent(
     private val trust: TrustRepository,
     private val opener: FileOpener,
     private val thumbnails: FileThumbnails,
+    private val knock: KnockDetector,
 ) : ComponentContext by componentContext {
 
     private val navigation = StackNavigation<Page>()
@@ -80,8 +82,8 @@ class MainComponent(
 
     private fun child(page: Page, context: ComponentContext): Child = when (page) {
         is Page.Section -> when (page.tab) {
-            Tab.Send -> Child.Send(SendComponent(context, transfers, settings, onChangeVisibility = { selectTab(Tab.Receive) }))
-            Tab.Receive -> Child.Receive(ReceiveComponent(context, settings, transfers))
+            Tab.Send -> Child.Send(SendComponent(context, transfers, settings, knock, onChangeVisibility = { selectTab(Tab.Receive) }))
+            Tab.Receive -> Child.Receive(ReceiveComponent(context, settings, transfers, knock))
             Tab.History -> Child.History(HistoryComponent(context, history, opener, thumbnails))
         }
 
@@ -90,6 +92,7 @@ class MainComponent(
                 componentContext = context,
                 settings = settings,
                 trust = trust,
+                transfers = transfers,
                 onBack = navigation::pop,
                 onOpenTrustedDevices = { navigation.bringToFront(Page.TrustedDevices) },
             ),

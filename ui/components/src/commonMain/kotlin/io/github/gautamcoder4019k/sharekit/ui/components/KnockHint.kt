@@ -20,7 +20,7 @@ import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.ShareKitTheme
 import io.github.gautamcoder4019k.sharekit.ui.designsystem.theme.glass
 
 @Composable
-fun KnockHint(title: String = "Tap phones together", subtitle: String = "Or pick a device below") {
+fun KnockHint(title: String = "Tap phones together · preview", subtitle: String = "Detects the tap; connecting by tap is coming. Pick a device below.") {
     val colors = ShareKitTheme.colors
     Row(
         verticalAlignment = Alignment.CenterVertically,

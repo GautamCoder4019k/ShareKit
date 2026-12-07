@@ -33,10 +33,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
@@ -57,6 +60,9 @@ interface TransferRepository {
     fun incoming(): Flow<IncomingRequest>
 
     suspend fun startReceiving()
+
+    /** Text received in [transferId], shown to the user instead of being saved. */
+    fun receivedText(transferId: String): String?
 
     suspend fun stopReceiving()
 
@@ -87,6 +93,9 @@ class EngineTransferRepository(
             acceptsFrom = { peerTrust -> settings.settings.value.visibility == Visibility.Everyone || peerTrust == PeerTrust.Trusted },
         ).also { engine ->
             scope.launch { engine.incoming.collect { record(it.transfer) } }
+            scope.launch {
+                settings.settings.map { it.deviceName }.distinctUntilChanged().collect { name -> runCatching { engine.rename(name) } }
+            }
         }
     }
 
@@ -104,7 +113,12 @@ class EngineTransferRepository(
 
     override fun incoming(): Flow<IncomingRequest> = flow { emitAll(engine.await().incoming) }
 
-    override suspend fun startReceiving() = engine.await().startReceiving(platform.incomingStore)
+    private val notes = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val incomingStore by lazy { TextNoteStore(platform.incomingStore) { id, text -> notes.update { it + (id to text) } } }
+
+    override suspend fun startReceiving() = engine.await().startReceiving(incomingStore)
+
+    override fun receivedText(transferId: String): String? = notes.value[transferId]
 
     override suspend fun stopReceiving() {
         if (engine.isCompleted) engine.await().stopReceiving()
@@ -125,7 +139,12 @@ class EngineTransferRepository(
 
     private fun TransferProgress.toRecord(sentFrom: List<String?>): TransferRecord {
         val first = files.first().name
-        val title = if (files.size == 1) first else "$first and ${files.size - 1} more"
+        val note = notes.value[transferId]?.takeIf { files.size == 1 }
+        val title = when {
+            note != null -> "“${note.lineSequence().first().take(60)}”"
+            files.size == 1 -> first
+            else -> "$first and ${files.size - 1} more"
+        }
         return TransferRecord(
             id = transferId,
             title = title,
@@ -138,7 +157,7 @@ class EngineTransferRepository(
                 is io.github.gautamcoder4019k.sharekit.transfer.engine.TransferStatus.Declined -> TransferStatus.Declined
                 else -> if (bytesDone > 0) TransferStatus.Partial else TransferStatus.Stopped
             },
-            files = files.mapNotNull { entry -> (savedTo[entry.id] ?: sentFrom.getOrNull(entry.id))?.let { SavedFile(entry.name, it) } },
+            files = files.mapNotNull { entry -> (savedTo[entry.id] ?: sentFrom.getOrNull(entry.id))?.takeIf { it.isNotBlank() }?.let { SavedFile(entry.name, it) } },
         )
     }
 }

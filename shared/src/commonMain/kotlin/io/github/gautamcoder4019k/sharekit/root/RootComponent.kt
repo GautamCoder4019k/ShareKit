@@ -14,6 +14,7 @@ import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.files.FileOpener
 import io.github.gautamcoder4019k.sharekit.data.files.FileThumbnails
 import io.github.gautamcoder4019k.sharekit.data.history.HistoryRepository
+import io.github.gautamcoder4019k.sharekit.data.knock.KnockDetector
 import io.github.gautamcoder4019k.sharekit.data.models.Appearance
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
@@ -49,6 +50,7 @@ class DefaultRootComponent(
     private val trust: TrustRepository,
     private val opener: FileOpener,
     private val thumbnails: FileThumbnails,
+    private val knock: KnockDetector,
 ) : RootComponent,
     ComponentContext by componentContext {
 
@@ -87,6 +89,7 @@ class DefaultRootComponent(
                 trust = trust,
                 opener = opener,
                 thumbnails = thumbnails,
+                knock = knock,
             ),
         )
     }

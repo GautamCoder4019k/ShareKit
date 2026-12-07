@@ -47,19 +47,22 @@ While receiving, an Android phone shows a standard Wi‑Fi QR code for its Wi‑
 - [x] Receive keeps the group through pauses of up to 20 seconds, so the QR code stays valid.
 - [x] iPhone ↔ Android over the QR‑joined network: about 12.5 MB/s iPhone → Poco and 6.5 MB/s back for 50 MB.
 - [ ] Mac → Android over the joined network.
-- [ ] Multipeer Connectivity for iPhone ↔ Mac.
 
 Not possible on a free Apple developer account: joining Wi‑Fi from inside the app needs the Hotspot Configuration capability, which personal teams can't use. An in‑app scanner that joins by itself, and a one‑time pass in the QR code for Contacts mode, wait for a paid account.
 
 ## Milestone 5: polish
 
+- [ ] Multipeer Connectivity (after the contest). iPhone ↔ iPhone needs a second iPhone to test, and iPhone ↔ Mac needs a native bridge because the desktop app runs on the JVM. Until then, Apple devices need a shared Wi‑Fi or an Android phone's QR network to reach each other.
+
 - [ ] Keep transfers running in the background.
 - [ ] Resume interrupted transfers.
-- [ ] Tap phones together to connect.
+- [ ] Tap phones together to connect. A preview in Settings detects a tap of the top edges (long‑axis jolt, as in “The shortest way between two phones”); connecting by tap is not built yet. The iPhone gives apps only ~100 Hz of accelerometer data, too slow to catch most knocks.
 - [ ] Wi‑Fi Aware on phones that have it.
 - [ ] Bluetooth LE discovery (Kable 0.46.0 for scanning; advertising needs platform code).
 
 ## Other gaps
+
+- [x] Share typed text: shown on the receiving device with Copy, never saved as a file.
 
 - [x] Android sends files named `photopicker-….jpg`. Now `IMG_/VID_<date taken>`; the photo picker never reveals real names.
 - [x] The iPhone appears as just "iPhone". Now its model, e.g. "iPhone 13".

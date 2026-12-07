@@ -13,7 +13,6 @@ data class AppSettings(
     val deviceName: String = "My device",
     val appearance: Appearance = Appearance.System,
     val visibility: Visibility = Visibility.Contacts,
-    val knockToConnect: Boolean = true,
-    val encryptTransfers: Boolean = true,
+    val knockToConnect: Boolean = false,
     val onboarded: Boolean = false,
 )

@@ -17,8 +17,11 @@ import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.compose.material.icons.outlined.TextFields
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -84,6 +87,7 @@ fun SendScreen(component: SendComponent, onSettings: (() -> Unit)?, contentPaddi
         onChangeVisibility = component.onChangeVisibility,
         onPickMedia = { mediaPicker.launch() },
         onPickFiles = { filePicker.launch() },
+        onAddText = component::addText,
         onRemove = component::remove,
         onClear = component::clear,
         onChooseDevice = component::chooseDevice,
@@ -102,12 +106,23 @@ fun SendContent(
     onPickMedia: () -> Unit,
     onPickFiles: () -> Unit,
     onRemove: (String) -> Unit,
+    onAddText: (String) -> Unit = {},
     onClear: () -> Unit,
     onChooseDevice: () -> Unit,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val density = LocalDensity.current
     var trayHeight by remember { mutableStateOf(0.dp) }
+    var writing by remember { mutableStateOf(false) }
+    if (writing) {
+        TextNoteDialog(
+            onAdd = {
+                onAddText(it)
+                writing = false
+            },
+            onDismiss = { writing = false },
+        )
+    }
     ShareKitScaffold("Send", contentPadding = contentPadding, onSettings = onSettings) { padding ->
         val bottom = padding.calculateBottomPadding() + if (state.files.isEmpty()) 16.dp else trayHeight + 24.dp
         Box(Modifier.fillMaxSize()) {
@@ -124,6 +139,7 @@ fun SendContent(
                     ) {
                         PickAction(Icons.Outlined.PhotoLibrary, "Photos & videos", onPickMedia, Modifier.weight(1f))
                         PickAction(Icons.Outlined.FolderOpen, "Files", onPickFiles, Modifier.weight(1f))
+                        PickAction(Icons.Outlined.TextFields, "Text", { writing = true }, Modifier.weight(1f))
                     }
                 }
                 if (state.files.isEmpty()) {
@@ -176,6 +192,27 @@ fun SendContent(
             }
         }
     }
+}
+
+@Composable
+private fun TextNoteDialog(onAdd: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Send text") },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                placeholder = { Text("Type or paste a link, address or note") },
+                minLines = 3,
+                maxLines = 8,
+                supportingText = { Text("The other device shows it to copy; it isn't saved as a file.") },
+            )
+        },
+        confirmButton = { ShareKitButton("Add", { onAdd(text) }, enabled = text.isNotBlank()) },
+        dismissButton = { ShareKitButton("Cancel", onDismiss, style = ButtonStyle.Text) },
+    )
 }
 
 @Composable
@@ -241,6 +278,7 @@ private fun FileKind.icon(): ImageVector = when (this) {
     FileKind.Photo -> Icons.Outlined.Image
     FileKind.Video -> Icons.Outlined.Movie
     FileKind.Document -> Icons.Outlined.Description
+    FileKind.Text -> Icons.Outlined.TextFields
 }
 
 private val previewFiles = listOf(

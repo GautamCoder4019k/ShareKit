@@ -27,6 +27,7 @@ sealed interface SendSheetState {
 class DevicePickerComponent(
     componentContext: ComponentContext,
     private val transfers: TransferRepository,
+    val showKnockHint: Boolean,
     private val files: List<OutgoingFile>,
     val onDismiss: () -> Unit,
     private val onSent: () -> Unit,

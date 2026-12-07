@@ -11,11 +11,14 @@ import com.hoc081098.flowext.select
 import io.github.gautamcoder4019k.sharekit.core.decompose.componentScope
 import io.github.gautamcoder4019k.sharekit.core.flow.safeCatch
 import io.github.gautamcoder4019k.sharekit.data.files.reopenLocation
+import io.github.gautamcoder4019k.sharekit.data.knock.KnockDetector
 import io.github.gautamcoder4019k.sharekit.data.models.Visibility
 import io.github.gautamcoder4019k.sharekit.data.settings.SettingsRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.TransferRepository
 import io.github.gautamcoder4019k.sharekit.data.transfer.shareName
+import io.github.gautamcoder4019k.sharekit.transfer.engine.MAX_TEXT_NOTE_BYTES
 import io.github.gautamcoder4019k.sharekit.transfer.engine.OutgoingFile
+import io.github.gautamcoder4019k.sharekit.transfer.engine.TextNote
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.path
@@ -32,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.io.RawSource
 import kotlinx.serialization.Serializable
 
-enum class FileKind { Photo, Video, Document }
+enum class FileKind { Photo, Video, Document, Text }
 
 data class SelectedFile(val key: String, val name: String, val size: Long, val kind: FileKind)
 
@@ -45,12 +48,14 @@ data class SendIdentity(val deviceName: String, val visibility: Visibility)
 class SendComponent(
     componentContext: ComponentContext,
     private val transfers: TransferRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
+    private val knock: KnockDetector,
     val onChangeVisibility: () -> Unit,
 ) : ComponentContext by componentContext {
 
     private val scope = componentScope()
-    private val picked = mutableMapOf<String, PickedFile>()
+    private val picked = mutableMapOf<String, Picked>()
+    private var notes = 0
 
     val state: StateFlow<SendState>
         field = MutableStateFlow(SendState())
@@ -70,6 +75,7 @@ class SendComponent(
         DevicePickerComponent(
             componentContext = context,
             transfers = transfers,
+            showKnockHint = knock.available && settings.settings.value.knockToConnect,
             files = state.value.files.mapNotNull { picked[it.key] },
             onDismiss = sheetNavigation::dismiss,
             onSent = {
@@ -87,6 +93,14 @@ class SendComponent(
                 current.copy(files = (current.files + added.map { it.selected }).distinctBy { it.key })
             }
         }
+    }
+
+    fun addText(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty() || trimmed.encodeToByteArray().size > MAX_TEXT_NOTE_BYTES) return
+        val note = PickedText(trimmed, "text-${notes++}")
+        picked[note.key] = note
+        state.update { current -> current.copy(files = current.files + note.selected) }
     }
 
     fun remove(key: String) {
@@ -109,13 +123,24 @@ class SendComponent(
     }
 }
 
-private class PickedFile(private val file: PlatformFile) : OutgoingFile {
+private sealed interface Picked : OutgoingFile {
+    val key: String
+    val selected: SelectedFile
+}
+
+private class PickedText(text: String, override val key: String) :
+    Picked,
+    OutgoingFile by TextNote(text) {
+    override val selected = SelectedFile(key, text.lineSequence().first().take(60), size, FileKind.Text)
+}
+
+private class PickedFile(private val file: PlatformFile) : Picked {
     override val name: String = file.shareName()
     override val size: Long = file.size()
     override val mimeType: String? = file.mimeType()?.toString()
-    val key: String = file.path
+    override val key: String = file.path
 
-    val selected: SelectedFile = SelectedFile(
+    override val selected: SelectedFile = SelectedFile(
         key = key,
         name = name,
         size = size,

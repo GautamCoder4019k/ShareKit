@@ -75,6 +75,7 @@ fun DevicePickerSheet(component: DevicePickerComponent) {
                 SendSheetState.Picking -> DevicePickerContent(
                     itemCount = component.itemCount,
                     devices = devices,
+                    showKnockHint = component.showKnockHint,
                     onPick = component::pick,
                     onClose = component::close,
                     modifier = Modifier.navigationBarsPadding(),
@@ -98,6 +99,7 @@ fun DevicePickerContent(
     onPick: (NearbyDevice) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    showKnockHint: Boolean = false,
 ) {
     val colors = ShareKitTheme.colors
     Column(
@@ -108,7 +110,7 @@ fun DevicePickerContent(
             Text("Send ${pluralize(itemCount, "item")} to…", style = ShareKitTheme.typography.headline, color = colors.onSurface, modifier = Modifier.weight(1f))
             GlassIconButton(Icons.Outlined.Close, "Close", onClose)
         }
-        KnockHint()
+        if (showKnockHint) KnockHint()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(12.dp), color = colors.primary)
             Text(

@@ -140,4 +140,18 @@ class TransferEngineTest {
         assertTrue(store.saved.isEmpty())
         assertEquals(listOf("huge.bin"), store.discarded)
     }
+
+    @Test
+    fun renamingWhileReceivingUpdatesWhatOthersSee() = runTest {
+        Sodium.init()
+        val network = InMemoryNetwork(backgroundScope)
+        val receiver = engine(backgroundScope, network, "receiver")
+        val sender = engine(backgroundScope, network, "sender")
+        receiver.startReceiving(MemoryStore())
+        assertEquals("Device receiver", sender.nearby().first { it.isNotEmpty() }.single().advertisement.name)
+
+        receiver.rename("Poco")
+
+        assertEquals("Poco", sender.nearby().first { peers -> peers.singleOrNull()?.advertisement?.name == "Poco" }.single().advertisement.name)
+    }
 }

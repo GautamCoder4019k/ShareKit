@@ -44,7 +44,7 @@ private class IdentityChangedException(name: String) : Exception("$name has a ne
 
 class TransferEngine(
     private val identity: IdentityKeyPair,
-    private val device: DeviceInfo,
+    device: DeviceInfo,
     private val transport: Transport,
     private val scope: CoroutineScope,
     private val trustStore: TrustStore = NoTrustStore,
@@ -53,6 +53,10 @@ class TransferEngine(
 ) {
     private val hostingLock = Mutex()
     private var hosting: Hosting? = null
+    private var hostingStore: IncomingFileStore? = null
+
+    var device: DeviceInfo = device
+        private set
 
     val incoming: SharedFlow<IncomingRequest>
         field = MutableSharedFlow<IncomingRequest>(extraBufferCapacity = 8)
@@ -60,16 +64,30 @@ class TransferEngine(
     fun nearby(): Flow<List<DiscoveredPeer>> = transport.discover().map { peers -> peers.filter { it.advertisement.deviceId != device.deviceId } }
 
     suspend fun startReceiving(store: IncomingFileStore) = hostingLock.withLock {
-        if (hosting == null) {
-            hosting = transport.host(Advertisement(device.deviceId, device.name, device.type)) { connection ->
-                receive(connection, store)
-            }
-        }
+        if (hosting == null) host(store)
     }
 
     suspend fun stopReceiving() = hostingLock.withLock {
         hosting?.stop()
         hosting = null
+        hostingStore = null
+    }
+
+    /** Changes the name other devices see, re-announcing it if this device is receiving. */
+    suspend fun rename(name: String) = hostingLock.withLock {
+        if (name == device.name) return@withLock
+        device = device.copy(name = name)
+        val store = hostingStore ?: return@withLock
+        hosting?.stop()
+        hosting = null
+        host(store)
+    }
+
+    private suspend fun host(store: IncomingFileStore) {
+        hosting = transport.host(Advertisement(device.deviceId, device.name, device.type)) { connection ->
+            receive(connection, store)
+        }
+        hostingStore = store
     }
 
     fun send(peer: DiscoveredPeer, files: List<OutgoingFile>): Transfer {

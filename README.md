@@ -111,7 +111,7 @@ These cover the crypto primitives (including tamper detection), message encoding
 
 Android phones connect without a shared network over Wi‑Fi Direct, and iPhones and computers join an Android phone's group from its QR code. Next:
 
-- Multipeer Connectivity between Apple devices, so iPhone and Mac connect without an Android phone or router
+- Multipeer Connectivity between Apple devices. Today an iPhone and a Mac, or two iPhones, need a shared Wi‑Fi or an Android phone's QR network to reach each other
 - An in‑app QR scanner that joins the network by itself (needs Apple's Hotspot Configuration capability, which free developer accounts don't have)
 - Wi‑Fi Aware on phones that support it, and Bluetooth LE discovery
 - Resuming interrupted transfers

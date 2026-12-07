@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -27,9 +28,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,9 +70,14 @@ fun ReceiveScreen(component: ReceiveComponent, onSettings: (() -> Unit)?, conten
     val request by component.request.collectAsStateWithLifecycle()
     val active by component.active.collectAsStateWithLifecycle()
     val invite by component.invite.collectAsStateWithLifecycle()
+    val knockFelt by component.knockFelt.collectAsStateWithLifecycle()
+    val receivedText by component.receivedText.collectAsStateWithLifecycle()
     ReceiveContent(
         settings = settings,
         invite = invite,
+        knockAvailable = component.knockAvailable,
+        knockFelt = knockFelt,
+        receivedText = receivedText,
         listening = listening,
         active = active,
         savedFolder = component.savedFolder,
@@ -124,13 +133,13 @@ fun IncomingRequestDialog(request: ReceiveRequest, onAccept: () -> Unit, onDecli
 }
 
 @Composable
-private fun TransferCard(progress: TransferProgress, savedFolder: String, onDismiss: () -> Unit) {
+private fun TransferCard(progress: TransferProgress, savedFolder: String, onDismiss: () -> Unit, text: String? = null) {
     val colors = ShareKitTheme.colors
     val from = progress.peer?.name ?: "another device"
     val status = progress.status
     val message = when (status) {
         TransferStatus.Transferring -> "${(progress.fraction * 100).toInt()}% · ${formatBytes(progress.bytesDone)} of ${formatBytes(progress.bytesTotal)}"
-        TransferStatus.Completed -> "Saved to $savedFolder"
+        TransferStatus.Completed -> if (text != null) "Not saved as a file" else "Saved to $savedFolder"
         is TransferStatus.Declined -> "You declined"
         TransferStatus.Cancelled -> "Cancelled"
         is TransferStatus.Failed -> status.message
@@ -148,6 +157,20 @@ private fun TransferCard(progress: TransferProgress, savedFolder: String, onDism
         Text("${pluralize(progress.files.size, "file")} · ${formatBytes(progress.bytesTotal)}", style = ShareKitTheme.typography.caption, color = colors.onSurfaceVariant)
         if (!status.isFinished) LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
         Text(message, style = ShareKitTheme.typography.bodySmall, color = if (status is TransferStatus.Failed) colors.error else colors.onSurfaceVariant)
+        if (text != null && status == TransferStatus.Completed) {
+            val clipboard = LocalClipboardManager.current
+            SelectionContainer {
+                Text(
+                    text,
+                    style = ShareKitTheme.typography.body,
+                    color = colors.onSurface,
+                    maxLines = 12,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().glass(ShareKitTheme.shapes.medium, elevation = 0.dp).padding(12.dp),
+                )
+            }
+            ShareKitButton("Copy", { clipboard.setText(AnnotatedString(text)) })
+        }
         if (status.isFinished) ShareKitButton("Dismiss", onDismiss, style = ButtonStyle.Text)
     }
 }
@@ -163,6 +186,9 @@ fun ReceiveContent(
     savedFolder: String = "Downloads/ShareKit",
     onDismissResult: () -> Unit = {},
     invite: NetworkInvite? = null,
+    knockAvailable: Boolean = false,
+    knockFelt: Boolean = false,
+    receivedText: String? = null,
 ) {
     val colors = ShareKitTheme.colors
 
@@ -189,7 +215,7 @@ fun ReceiveContent(
                         )
                     }
                 }
-                active?.let { TransferCard(it, savedFolder, onDismissResult) }
+                active?.let { TransferCard(it, savedFolder, onDismissResult, receivedText) }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Who can send to you", style = ShareKitTheme.typography.label, color = colors.onSurfaceVariant)
                     SegmentedControl(
@@ -208,7 +234,12 @@ fun ReceiveContent(
                         color = colors.onSurfaceVariant,
                     )
                 }
-                if (settings.knockToConnect) KnockHint("Tap phones together to receive", "Both phones need ShareKit open")
+                if (settings.knockToConnect && knockAvailable) {
+                    KnockHint(
+                        title = if (knockFelt) "Knock felt" else "Tap phones together · preview",
+                        subtitle = if (knockFelt) "Connecting by tap is coming; send from the other phone for now." else "Tap the top edges together to try it. Connecting by tap is coming.",
+                    )
+                }
                 invite?.let { JoinCard(it, settings.deviceName) }
             }
         }
